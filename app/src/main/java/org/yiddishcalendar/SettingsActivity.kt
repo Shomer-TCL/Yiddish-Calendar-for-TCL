@@ -14,6 +14,7 @@ import android.widget.Toast
  * Settings, in three rounded section cards that match the calendar tiles.
  *  Display:  Hebrew text (pick list: Less/More/Everything), Dark theme [ON/OFF], Right-to-left [ON/OFF]
  *  Calendar: In Israel, Date changes at night, Show parsha   (toggles)
+ *  Zmanim:   opens Settings → Zmanim (place, opinions, which times)
  *  Other:    Save events to (pick list), About (opens a page)
  * Two-choice settings are toggles; only lists with 3+ options open a pick list.
  * D-pad up/down moves one row at a time and keeps the focused row on screen. No Left/Right cycling.
@@ -57,6 +58,12 @@ class SettingsActivity : BaseActivity() {
                 note = "Brooklyn or Jerusalem",
             ) { prefs.nightfall = !prefs.nightfall }
             toggle(card, "Show parsha", { prefs.showParsha }) { prefs.showParsha = !prefs.showParsha }
+        }
+
+        section(rows, "Zmanim") { card ->
+            add(card, SettingRow(this, "Zmanim", SettingRow.Kind.CHOICE, { prefs.zmPlace.name }, onOk = {
+                startActivity(android.content.Intent(this, ZmanimSettingsActivity::class.java))
+            }))
         }
 
         section(rows, "Other") { card ->

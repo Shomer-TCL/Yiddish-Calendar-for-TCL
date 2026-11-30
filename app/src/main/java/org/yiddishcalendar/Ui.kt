@@ -38,6 +38,24 @@ object Ui {
         "Hebrew months" to "אידישע חדשים", "Off: Gregorian months" to "אויס: ענגלישע חדשים",
         "Gregorian months" to "ענגלישע חדשים",
         "Help" to "הילף", "Days" to "טעג", "OK to choose" to "OK צו קלייבן", "Type" to "שרייב",
+        // zmanim
+        "Zmanim" to "זמנים", "Zmanim settings" to "זמנים הגדרות", "Show on day screen" to "ווייז אויפן טאג",
+        "Place" to "ארט", "Elevation" to "הייך", "Candle lighting" to "הדלקת נרות", "Havdalah" to "הבדלה",
+        "min before sunset" to "מינוט פאר שקיעה", "min after sunset" to "מינוט נאך שקיעה", "Nightfall 8.5°" to "צאת הכוכבים 8.5°",
+        "Zman names" to "נעמען פון זמנים", "Follow language" to "ווי די שפראך", "English" to "ענגליש",
+        "Show place details" to "ווייז ארט פרטים", "Display mode" to "ווי צו ווייזן", "Simple list" to "איין ליסטע",
+        "By time of day" to "לויט טאג-צייט", "Show seconds" to "ווייז סעקונדעס", "24-hour clock" to "24-שעה זייגער",
+        "Times shown" to "וועלכע זמנים", "Show all" to "ווייז אלע", "Main ones only" to "נאר די הויפט", "Only on its day" to "נאר אויף זיין טאג",
+        "City list" to "שטעט", "Type coordinates" to "שרייב קאארדינאטן", "Latitude" to "ברייט (Latitude)", "Longitude" to "לענג (Longitude)",
+        "West is minus" to "מערב איז מינוס", "Time zone" to "צייט זאנע", "Phone" to "טעלעפאן", "Location" to "קאארדינאטן",
+        "Meters above sea level. 0 = none." to "מעטער איבער ים. 0 = קיינע.",
+        "No times. Sun does not rise or set here today, or all are hidden." to "קיין זמנים. די זון גייט נישט אויף אדער אונטער, אדער אלע זענען באהאלטן.",
+        "Latitude: -90 to 90" to "ברייט: 90- ביז 90", "Longitude: -180 to 180" to "לענג: 180- ביז 180", "Type meters, 0 to 9000" to "שרייב מעטער, 0 ביז 9000",
+        "Location is off. Turn it on, or choose a city." to "ארט איז אויסגעלאשן. צינד עס אן, אדער קלייב א שטאט.",
+        "Finding your location… (up to 2 minutes, best outdoors)" to "זוכט אייער ארט… (ביז 2 מינוט, בעסער אינדרויסן)",
+        "GPS did not work. Choose a city or type coordinates." to "GPS האט נישט געארבעט. קלייב א שטאט אדער שרייב קאארדינאטן.",
+        "No GPS fix. Choose a city or type coordinates." to "קיין GPS. קלייב א שטאט אדער שרייב קאארדינאטן.",
+        "No location permission. Choose a city or type coordinates." to "קיין רשות פאר ארט. קלייב א שטאט אדער שרייב קאארדינאטן.",
     )
 
     fun tr(level: Int, s: String): String = if (level >= 2) HE[s] ?: s else s

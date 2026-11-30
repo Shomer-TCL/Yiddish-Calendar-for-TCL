@@ -204,7 +204,7 @@ class Luach(private val context: Context, private val prefs: Prefs) {
         return out
     }
 
-    // ---- Nightfall (internal only; the app shows no zmanim) ----
+    // ---- Nightfall for the date change (fixed place; the Zmanim screen uses Settings → Zmanim → Place) ----
 
     /**
      * Fixed place for the "date changes at night" option: Jerusalem when In Israel is on, else Brooklyn 11219.

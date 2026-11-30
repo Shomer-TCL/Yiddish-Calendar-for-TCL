@@ -69,6 +69,74 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("asked_perms", false)
         set(v) = sp.edit().putBoolean("asked_perms", v).apply()
 
+    // ---- Zmanim (Settings → Zmanim) ----
+
+    /** Show the Zmanim row on the day screen. */
+    var zmShow: Boolean
+        get() = sp.getBoolean("zm_show", true)
+        set(v) = sp.edit().putBoolean("zm_show", v).apply()
+
+    /** 0 = city from the list, 1 = typed coordinates, 2 = the phone's GPS. */
+    var zmSource: Int
+        get() = sp.getInt("zm_source", 0)
+        set(v) = sp.edit().putInt("zm_source", v).apply()
+
+    /** Place for zmanim. Until one is chosen: Jerusalem when In Israel is on, else Brooklyn (Boro Park). */
+    var zmPlace: Place
+        get() {
+            if (!sp.contains("zm_lat")) return if (inIsrael) Zmanim.DEFAULT_IL else Zmanim.DEFAULT_US
+            return Place(
+                sp.getString("zm_name", "") ?: "",
+                sp.getString("zm_lat", "0")!!.toDoubleOrNull() ?: 0.0,
+                sp.getString("zm_lon", "0")!!.toDoubleOrNull() ?: 0.0,
+                sp.getString("zm_tz", "") ?: "",
+            )
+        }
+        set(v) = sp.edit().putString("zm_name", v.name).putString("zm_lat", v.lat.toString())
+            .putString("zm_lon", v.lon.toString()).putString("zm_tz", v.tz).apply()
+
+    /** Meters above sea level; 0 = none (sea-level sunrise/sunset). */
+    var zmElevation: Double
+        get() = sp.getFloat("zm_elev", 0f).toDouble()
+        set(v) = sp.edit().putFloat("zm_elev", v.toFloat()).apply()
+
+    /** Candle lighting, minutes before sunset. */
+    var zmCandle: Int
+        get() = sp.getInt("zm_candle", 18)
+        set(v) = sp.edit().putInt("zm_candle", v).apply()
+
+    /** Havdalah / Shabbos ends: 0 = nightfall 8.5°, otherwise minutes after sunset. */
+    var zmHavdalah: Int
+        get() = sp.getInt("zm_havdalah", 0)
+        set(v) = sp.edit().putInt("zm_havdalah", v).apply()
+
+    /** Zman names: 0 = follow the language, 1 = Hebrew letters, 2 = English. */
+    var zmNames: Int
+        get() = sp.getInt("zm_names", 0)
+        set(v) = sp.edit().putInt("zm_names", v).apply()
+
+    var zmShowPlace: Boolean
+        get() = sp.getBoolean("zm_show_place", true)
+        set(v) = sp.edit().putBoolean("zm_show_place", v).apply()
+
+    /** false = one list by time; true = grouped (dawn, morning, afternoon, evening, Shabbos/Yom Tov). */
+    var zmGrouped: Boolean
+        get() = sp.getBoolean("zm_grouped", false)
+        set(v) = sp.edit().putBoolean("zm_grouped", v).apply()
+
+    var zmSeconds: Boolean
+        get() = sp.getBoolean("zm_seconds", false)
+        set(v) = sp.edit().putBoolean("zm_seconds", v).apply()
+
+    var zm24h: Boolean
+        get() = sp.getBoolean("zm_24h", false)
+        set(v) = sp.edit().putBoolean("zm_24h", v).apply()
+
+    /** Ids of zmanim the user turned off (Zmanim.Def.id). Empty = all shown. */
+    var zmHidden: Set<String>
+        get() = sp.getStringSet("zm_hidden", emptySet())?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("zm_hidden", HashSet(v)).apply()
+
     /** Bumped on every settings change so open screens know to redraw. */
     var revision: Int
         get() = sp.getInt("rev", 0)

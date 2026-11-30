@@ -89,6 +89,8 @@ class DayActivity : BaseActivity() {
         eventRows.clear()
         eventIndex = 0
         val list = runCatching { events.eventsOn(date) }.getOrDefault(emptyList())
+        // Zmanim: shown like the first event of the day; OK opens the full list (Settings → Zmanim).
+        if (prefs.zmShow) zmanimRow()?.let { eventRows += it; content.addView(it) }
         if (list.isEmpty()) {
             content.addView(AppCompatTextView(this).apply {
                 text = tr("No events."); textSize = 13f; setTextColor(p.sub)
@@ -96,19 +98,69 @@ class DayActivity : BaseActivity() {
                 isFocusable = false
                 applyBidi()
             })
-            scroll.isFocusable = true
-            scroll.requestFocus()
         } else {
-            setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
-            scroll.isFocusable = false
             for (e in list) {
                 val row = eventRow(e)
                 eventRows += row
                 content.addView(row)
             }
+        }
+        if (eventRows.isEmpty()) {
+            scroll.isFocusable = true
+            scroll.requestFocus()
+        } else {
+            setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
+            scroll.isFocusable = false
             eventRows.first().requestFocus()
         }
     }
+
+    /** Event-style row: "Zmanim" / "זמנים" with sunrise and sunset (and candle lighting / havdalah on those days) under it. */
+    private fun zmanimRow(): View? {
+        val items = runCatching { Zmanim.forDay(prefs, date, all = true) }.getOrNull() ?: return null
+        val he = Zmanim.hebrewNames(prefs) || prefs.hebrewText >= 2
+        fun t(id: String) = items.firstOrNull { it.def.id == id }?.let { Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        val parts = mutableListOf<String>()
+        t("sunrise")?.let { parts += (if (he) "נץ " else "Sunrise ") + it }
+        t("sunset")?.let { parts += (if (he) "שקיעה " else "Sunset ") + it }
+        items.firstOrNull { it.def.id == "candles" }?.let { parts += (if (he) "נרות " else "Candles ") + Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        items.firstOrNull { it.def.id == "havdalah" }?.let { parts += (if (he) "מוצאי " else "Ends ") + Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isFocusable = true
+            isClickable = true
+            minimumHeight = dp(44f)
+            setBackgroundResource(R.drawable.tile_bg_ripple)
+            setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .also { it.setMargins(dp(10f), dp(3f), dp(10f), 0) }
+            addView(AppCompatTextView(this@DayActivity).apply {
+                text = if (he) "זמנים" else "Zmanim"; textSize = 15f; setTypeface(typeface, Typeface.BOLD)
+                setTextColor(palette.text); applyBidi()
+            })
+            addView(AppCompatTextView(this@DayActivity).apply {
+                // Each part keeps its own direction, so "נץ 6:59 AM" never gets its time flipped.
+                text = parts.joinToString(" · ") { bidiIsolate(it) }
+                textSize = 12f; setTextColor(palette.sub); maxLines = 2; applyBidi()
+            })
+            val me = this
+            setOnFocusChangeListener { _, has ->
+                if (has) { eventIndex = eventRows.indexOf(me).coerceAtLeast(0); FocusNav.ensureVisible(scroll, me, dp(24f)) }
+            }
+            setOnClickListener { openZmanim() }
+            // Act on OK's UP only after its DOWN reached this row, so the OK press that opened the day does not open Zmanim.
+            var centerDown = false
+            setOnKeyListener { _, code, ev ->
+                if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
+                if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) centerDown = true
+                if (ev.action == KeyEvent.ACTION_UP && centerDown) { centerDown = false; openZmanim() }
+                true
+            }
+        }
+    }
+
+    private fun openZmanim() =
+        startActivity(Intent(this, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, date.toEpochDay()))
 
     /** Multi-day event: "Day 2 of 3" in the list; (first, last, total) or null for a one-day event. */
     private fun spanOf(e: Ev): Triple<LocalDate, LocalDate, Int>? {
@@ -190,6 +242,7 @@ class DayActivity : BaseActivity() {
     override fun onLeftSoft() {
         KeyDialog(this)
             .item("Add event") { addEvent() }
+            .item("Zmanim") { openZmanim() }
             .item(settingsLabel()) { startActivity(Intent(this, SettingsActivity::class.java)) }
             .show()
     }

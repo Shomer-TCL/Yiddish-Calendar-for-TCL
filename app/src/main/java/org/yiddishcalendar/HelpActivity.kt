@@ -40,6 +40,9 @@ class HelpActivity : BaseActivity() {
         Triple("Language · שפראך",
             "Settings, top row. In Settings, press 0 for English.",
             "הגדרות, אויבערשטע שורה. אין הגדרות, דריק 0 פאר ענגליש."),
+        Triple("Zmanim · זמנים",
+            "Open a day, then OK on Zmanim. Left/Right: other day, 0: today, OK on a time: its opinion. Place and opinions: Settings → Zmanim.",
+            "עפן א טאג, דערנאך OK אויף זמנים. רעכטס/לינקס: אנדער טאג, 0: היינט, OK אויף א צייט: וועמענס שיטה. ארט און שיטות: הגדרות ← זמנים."),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {

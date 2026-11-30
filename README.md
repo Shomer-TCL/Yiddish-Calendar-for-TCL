@@ -2,9 +2,9 @@
 
 A Hebrew calendar for Yiddish-speaking users, made for keypad flip phones such as the TCL Flip 2. It also works by touch. The month grid is [kizitonwose/Calendar](https://github.com/kizitonwose/Calendar). Hebrew dates, the weekly parsha, and holidays come from [KosherJava Zmanim](https://github.com/KosherJava/zmanim).
 
-There are no ads, and the app does not use the internet. It only asks for calendar permission, so it can read and write events.
+There are no ads, and the app does not use the internet. It asks for calendar permission, so it can read and write events. Location permission is asked only if you pick GPS for zmanim; it uses the phone's own GPS, not Google services.
 
-This is version 0.2.8 (package `com.yiddishcalendar.app`). It runs on Android 5.0 and up, and it targets Android 11.
+This is version 0.2.9-zmanim (package `com.yiddishcalendar.app`). It runs on Android 5.0 and up, and it targets Android 11.
 
 ## Features
 
@@ -17,6 +17,7 @@ This is version 0.2.8 (package `com.yiddishcalendar.app`). It runs on Android 5.
 - **Date at nightfall** is on by default. After nightfall, “today” becomes the next Hebrew date. Nightfall is figured for Jerusalem when In Israel is on, and for Brooklyn otherwise.
 - Light and dark themes. Light is the default; Dark theme switches to dark.
 - Days with an event show a dot. Open the day to see the events. A new event can last one day or several (up to 30), and it can repeat every day, every week, every month, or every year. Save it to a calendar on the phone, or keep it on this phone only. A reminder is set when the event is saved to the phone calendar.
+- **Zmanim.** The day screen shows a Zmanim row among the events, with sunrise and sunset (and candle lighting or havdalah on those days). OK opens every zman for that date: dawn (19.8°, 16.1°, 72 min), misheyakir (11.5°, 10.2°), sunrise, latest Shma and Tefila (MGA 19.8°, 16.1°, 72 min; GRA), midday, mincha gedola and ketana, plag (GRA, MGA 72), sunset, bein hashmashos (13.24°, 58.5 min), nightfall (7.083°, 8.5°, 42, 50, 72 min), midnight, civil dawn and dusk; plus candle lighting, Shabbos/Yom Tov ends, fast begins/ends and the chametz times on their days. All from KosherJava. Left/Right change the day, 0 goes to today, OK on a time shows its opinion. Settings → Zmanim: show on day screen, place (built-in city list, typed coordinates with time zone, or GPS), elevation, candle-lighting minutes, havdalah, Hebrew or English names, place details, simple or grouped list, seconds, 24-hour clock, and which times are shown.
 - Menu → Help explains the keys. Settings → About, then the left soft key (Keys), opens a key test that shows the code of each key the phone sends.
 
 ## Phones and screens

@@ -4,6 +4,10 @@
     <!-- No INTERNET permission: the app is fully offline. No ads, no analytics. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- Only if the user picks GPS for zmanim (plain LocationManager, no Google services). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -34,6 +38,8 @@
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".HelpActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ZmanimActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ZmanimSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".KeyTestActivity" android:exported="false" android:screenOrientation="portrait" />
     </application>
 </manifest>
