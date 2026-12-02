@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "org.yiddishcalendar"
+    namespace = "com.shomer.calendar"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.yiddishcalendar.app"
+        applicationId = "com.shomer.calendar"
         minSdk = 21 // LG Exalt LTE (VN220) runs Android 6.0.1 = API 23; 21 leaves margin. java.time via desugaring.
         targetSdk = 30 // Android 11 phone; old-style runtime permissions
         vectorDrawables.useSupportLibrary = true

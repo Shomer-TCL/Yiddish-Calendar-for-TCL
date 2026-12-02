@@ -4,6 +4,6 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:focusable="false" android:padding="1.5dp">
-    <org.yiddishcalendar.DayCellView android:id="@+id/cellBox"
+    <com.shomer.calendar.DayCellView android:id="@+id/cellBox"
         android:layout_width="match_parent" android:layout_height="match_parent" />
 </FrameLayout>

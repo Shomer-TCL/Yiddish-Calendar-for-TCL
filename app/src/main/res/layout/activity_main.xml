@@ -36,7 +36,7 @@
             app:cv_orientation="vertical"
             app:cv_outDateStyle="endOfRow"
             app:cv_scrollPaged="false" />
-        <org.yiddishcalendar.SelectionRingView
+        <com.shomer.calendar.SelectionRingView
             android:id="@+id/selectionRing"
             android:layout_width="32dp"
             android:layout_height="32dp"

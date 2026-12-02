@@ -40,7 +40,7 @@
             android:paddingEnd="6dp"
             android:paddingTop="2dp"
             android:paddingBottom="6dp" />
-        <org.yiddishcalendar.MaxHeightScrollView
+        <com.shomer.calendar.MaxHeightScrollView
             android:id="@+id/dlgScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -53,7 +53,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-        </org.yiddishcalendar.MaxHeightScrollView>
+        </com.shomer.calendar.MaxHeightScrollView>
     </LinearLayout>
     <include layout="@layout/softkey_bar" />
 </LinearLayout>

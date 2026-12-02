@@ -1,0 +1,20 @@
+Shomer Calendar (com.shomer.calendar)
+
+This is a modified version of Yiddish Calendar for TCL,
+https://github.com/UsherK62/Yiddish-Calendar-for-TCL-
+Copyright (C) 2026 Yidtech-101, licensed under GPL-2.0-only with an additional
+permission to link with Apache-2.0 libraries (see LICENSE).
+Modified by Shomer in 2026: zmanim screens and settings added, package and source
+namespace renamed from com.yiddishcalendar.app / org.yiddishcalendar to
+com.shomer.calendar. These modifications are distributed under the same license.
+
+Third-party material:
+- Calendar/: a fork of kizitonwose/Calendar (https://github.com/kizitonwose/Calendar),
+  Copyright (c) 2019 Kizito Nwose, MIT License (Calendar/LICENSE.md). Changes are listed
+  in Calendar/FORK_CHANGES.md. Built into the app through the calendarlib module.
+- KosherJava Zmanim 3.0.0 (https://github.com/KosherJava/zmanim), GNU LGPL 2.1, used
+  unmodified as a Gradle dependency (not copied into this tree). License text in
+  THIRD_PARTY_LICENSES.md.
+- Noto Sans Hebrew (app/src/main/res/font/noto_sans_hebrew_*.ttf), SIL Open Font
+  License 1.1 (licenses/OFL-NotoSansHebrew.txt, licenses/OFL.txt).
+- AndroidX and the Kotlin standard library, Apache License 2.0 (build-time dependencies).

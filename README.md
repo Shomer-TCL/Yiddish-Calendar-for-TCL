@@ -1,10 +1,10 @@
-# Yiddish Calendar
+# Shomer Calendar (Yiddish Calendar)
 
-A Hebrew calendar for Yiddish-speaking users, made for keypad flip phones such as the TCL Flip 2. It also works by touch. The month grid is [kizitonwose/Calendar](https://github.com/kizitonwose/Calendar). Hebrew dates, the weekly parsha, and holidays come from [KosherJava Zmanim](https://github.com/KosherJava/zmanim).
+The calendar app of the Shomer ROM for the TCL Flip 2 (4058G, Android 11): a Hebrew calendar for Yiddish-speaking users, made for keypad flip phones. It is a modified version of [Yiddish Calendar for TCL](https://github.com/UsherK62/Yiddish-Calendar-for-TCL-) by Yidtech-101. It also works by touch. The month grid is [kizitonwose/Calendar](https://github.com/kizitonwose/Calendar). Hebrew dates, the weekly parsha, and holidays come from [KosherJava Zmanim](https://github.com/KosherJava/zmanim).
 
 There are no ads, and the app does not use the internet. It asks for calendar permission, so it can read and write events. Location permission is asked only if you pick GPS for zmanim; it uses the phone's own GPS, not Google services.
 
-This is version 0.2.9-zmanim (package `com.yiddishcalendar.app`). It runs on Android 5.0 and up, and it targets Android 11.
+This is version 0.2.9-zmanim (package `com.shomer.calendar`). It runs on Android 5.0 and up, and it targets Android 11.
 
 ## Features
 
@@ -57,16 +57,27 @@ Settings opens on Language · שפראך. That row is always labeled in English 
 
 Hebrew dates, Hebrew month names, parsha names, and the short holiday labels stay in Hebrew letters in every language. Gregorian dates stay in English.
 
+## Building
+
+Needs JDK 17 and the Android SDK (compileSdk 36).
+
+```
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release-unsigned.apk
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+```
+
+The release build has no signing config; sign the APK with `apksigner` afterwards.
+The `:calendarlib` module compiles the vendored kizitonwose Calendar sources from `Calendar/`.
+
 ## Credits
 
-- [kizitonwose/Calendar](https://github.com/kizitonwose/Calendar) (MIT), vendored with a small fork in `Calendar/`
-- [KosherJava Zmanim](https://github.com/KosherJava/zmanim) (LGPL 2.1)
-- [Noto Sans Hebrew](https://github.com/notofonts/hebrew) (SIL Open Font License 1.1)
+- [Yiddish Calendar for TCL](https://github.com/UsherK62/Yiddish-Calendar-for-TCL-), Copyright (C) 2026 Yidtech-101: the original app; modified by Shomer in 2026 (zmanim, package renamed to `com.shomer.calendar`)
+- [kizitonwose/Calendar](https://github.com/kizitonwose/Calendar) (MIT), vendored with a small fork in `Calendar/` (see `Calendar/FORK_CHANGES.md`)
+- [KosherJava Zmanim](https://github.com/KosherJava/zmanim) (LGPL 2.1), used unmodified as a Gradle dependency for Hebrew dates, parsha, holidays and zmanim
+- [Noto Sans Hebrew](https://github.com/notofonts/hebrew) (SIL Open Font License 1.1), bundled in `app/src/main/res/font/`
 
 ## License
 
-Copyright (C) 2026 Yidtech-101.
+Copyright (C) 2026 Yidtech-101. Modifications by Shomer, 2026.
 
-This app's own code is GPL-2.0-only with an exception for Apache-2.0 libraries (see LICENSE). The full text and the exception are in `LICENSE`.
-
-The bundled libraries keep their own licenses. kizitonwose/Calendar stays under the MIT license in `Calendar/`. KosherJava stays under the LGPL, as listed in `THIRD_PARTY_LICENSES.md` and `licenses/`.
+This app's own code is GPL-2.0-only with an additional permission to link with Apache-2.0 libraries; the full text and the permission are in `LICENSE`. The bundled and linked third-party works keep their own licenses: kizitonwose/Calendar under MIT in `Calendar/`, KosherJava under the LGPL 2.1 and Noto Sans Hebrew under the OFL, as listed in `THIRD_PARTY_LICENSES.md`, `licenses/` and `NOTICE`.

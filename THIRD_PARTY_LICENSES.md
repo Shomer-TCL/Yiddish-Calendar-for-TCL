@@ -8,7 +8,7 @@ License compatibility with GPL-2.0-only:
 - **KosherJava Zmanim (LGPL 2.1):** compatible. The library is used unmodified as a normal dependency, which LGPL 2.1 allows in a work under any license; section 3 of LGPL 2.1 also allows its code to be used under GPL version 2.
 - **Noto Sans Hebrew (SIL OFL 1.1):** the font is bundled as a separate font file and stays under the OFL.
 - **AndroidX (AppCompat, Core) and the Kotlin standard library (Apache License 2.0):** allowed by the additional permission in `LICENSE`, which lets this program be linked with Apache-2.0 libraries and distributed together with them. These libraries keep their own Apache 2.0 license.
-- **GeoNames US postal code data (CC BY 4.0):** data, not code, kept under its own license with credit; see below.
+- **GeoNames US postal code data (CC BY 4.0):** not bundled in this version (there is no `app/src/main/assets/us_zip.csv`); the note below and `licenses/GEONAMES-US-ZIP.txt` are kept for when it is added back.
 
 ## kizitonwose Calendar (MIT)
 
@@ -553,4 +553,4 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. The
 
 ## GeoNames US postal code data (Creative Commons Attribution 4.0)
 
-`app/src/main/assets/us_zip.csv` is derived from the [GeoNames](https://www.geonames.org) US postal code dump and is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit: GeoNames, www.geonames.org. The About screen credits GeoNames. Details of the source and the changes are in `licenses/GEONAMES-US-ZIP.txt`.
+Not bundled in this version. When present, `app/src/main/assets/us_zip.csv` is derived from the [GeoNames](https://www.geonames.org) US postal code dump and is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit: GeoNames, www.geonames.org. The About screen credits GeoNames. Details of the source and the changes are in `licenses/GEONAMES-US-ZIP.txt`.
