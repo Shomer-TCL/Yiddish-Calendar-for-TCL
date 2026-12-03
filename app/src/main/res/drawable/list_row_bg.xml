@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Full-width settings/form/event row: solid header-blue bar when focused, hairline when not. -->
+<!-- Full-width settings/form/event row: tinted fill with a 2dp blue ring when focused, hairline when not. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="?attr/ycHeader" />
+            <solid android:color="?attr/ycCellShabbos" />
+            <stroke android:width="2dp" android:color="?attr/ycFocus" />
+            <corners android:radius="8dp" />
         </shape>
     </item>
     <item>

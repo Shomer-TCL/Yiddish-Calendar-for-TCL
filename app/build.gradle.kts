@@ -11,8 +11,8 @@ android {
         minSdk = 21 // LG Exalt LTE (VN220) runs Android 6.0.1 = API 23; 21 leaves margin. java.time via desugaring.
         targetSdk = 30 // Android 11 phone; old-style runtime permissions
         vectorDrawables.useSupportLibrary = true
-        versionCode = 14
-        versionName = "0.2.9-zmanim"
+        versionCode = 15
+        versionName = "0.3.0-modern1"
     }
     buildTypes {
         release {

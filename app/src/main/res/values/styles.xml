@@ -3,26 +3,26 @@
     <!-- Dark: deeper slate background so surfaces lift, blue header like the app icon,
          white text, blue-tinted Shabbos/Yom Tov cells, amber "today", thick white selected ring. -->
     <style name="Theme.YC.Dark" parent="Theme.AppCompat.NoActionBar">
-        <item name="ycBg">#252A31</item>
-        <item name="ycCell">#3F4853</item>
-        <item name="ycCellShabbos">#3A5678</item>
+        <item name="ycBg">#0B0E13</item>
+        <item name="ycCell">#161B22</item>
+        <item name="ycCellShabbos">#1E2A3C</item>
         <item name="ycToday">#C4621A</item>
-        <item name="ycBar">#1F242A</item>
-        <item name="ycCard">#353C46</item>
-        <item name="ycPill">#4A5561</item>
-        <item name="ycLine">#5E6772</item>
-        <item name="ycText">#FFFFFF</item>
+        <item name="ycBar">#0B0E13</item>
+        <item name="ycCard">#161B22</item>
+        <item name="ycPill">#2A313C</item>
+        <item name="ycLine">#2A313C</item>
+        <item name="ycText">#F2F4F7</item>
         <item name="ycSub">#C9D1DA</item>
-        <item name="ycDim">#9AA3AD</item>
-        <item name="ycFocus">#FFFFFF</item>
-        <item name="ycRipple">#40FFFFFF</item>
-        <item name="ycHeader">#2F6FD6</item>
+        <item name="ycDim">#9AA4B2</item>
+        <item name="ycFocus">#3D8BFF</item>
+        <item name="ycRipple">#4D3D8BFF</item>
+        <item name="ycHeader">#3D8BFF</item>
         <item name="ycHeaderText">#FFFFFF</item>
-        <item name="android:windowBackground">#252A31</item>
-        <item name="android:statusBarColor">#2F6FD6</item>
-        <item name="android:navigationBarColor">#1F242A</item>
-        <item name="android:textColor">#FFFFFF</item>
-        <item name="colorAccent">#FFFFFF</item>
+        <item name="android:windowBackground">#0B0E13</item>
+        <item name="android:statusBarColor">#0B0E13</item>
+        <item name="android:navigationBarColor">#0B0E13</item>
+        <item name="android:textColor">#F2F4F7</item>
+        <item name="colorAccent">#3D8BFF</item>
         <item name="android:textCursorDrawable">@null</item>
         <!-- Bundled Hebrew font for every TextView (Latin falls back to the system font). -->
         <item name="android:fontFamily">@font/hebrew</item>
@@ -43,7 +43,7 @@
         <item name="ycText">#1A1E24</item>
         <item name="ycSub">#4A525C</item>
         <item name="ycDim">#6F7883</item>
-        <item name="ycFocus">#1F5AB5</item>
+        <item name="ycFocus">#3D8BFF</item>
         <item name="ycRipple">#331F5AB5</item>
         <item name="ycHeader">#2F6FD6</item>
         <item name="ycHeaderText">#FFFFFF</item>

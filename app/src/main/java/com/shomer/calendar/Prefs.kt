@@ -52,7 +52,13 @@ class Prefs(context: Context) {
 
     /** 0 = Dark, 1 = Light (default on first run). A saved choice is kept. */
     var theme: Int
-        get() = sp.getInt("theme", 1)
+        get() {
+            // modern-1: switch every install to the dark Shomer look once; Settings can change it back.
+            if (!sp.getBoolean("shomer_modern_applied", false)) {
+                sp.edit().putInt("theme", 0).putBoolean("shomer_modern_applied", true).apply()
+            }
+            return sp.getInt("theme", 0)
+        }
         set(v) = sp.edit().putInt("theme", v).apply()
 
     /** Calendar id to save to; -1 = automatic (first writable), -2 = this phone only. */
