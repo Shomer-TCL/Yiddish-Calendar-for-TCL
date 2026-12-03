@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
+import com.shomer.calendar.dpad.Dpad
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -291,9 +292,7 @@ class KeyDialog(private val act: BaseActivity) :
         // Long text (no list, no input box): D-pad up/down scrolls the body; the scrollbar stays visible.
         if (items.isEmpty() && inp == null &&
             (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
-            if (event.action == KeyEvent.ACTION_DOWN) findViewById<android.widget.ScrollView>(R.id.dlgScroll)
-                .smoothScrollBy(0, act.dp(if (code == KeyEvent.KEYCODE_DPAD_DOWN) 40f else -40f))
-            return true
+            return Dpad.scrollPage(findViewById<android.widget.ScrollView>(R.id.dlgScroll), event)
         }
         if (decimal && inp != null && (code == KeyEvent.KEYCODE_STAR || code == KeyEvent.KEYCODE_POUND)) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {

@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.shomer.calendar.dpad.Dpad
 import android.widget.TextView
 import java.time.Instant
 import java.time.LocalDate
@@ -149,13 +150,7 @@ class DayActivity : BaseActivity() {
             }
             setOnClickListener { openZmanim() }
             // Act on OK's UP only after its DOWN reached this row, so the OK press that opened the day does not open Zmanim.
-            var centerDown = false
-            setOnKeyListener { _, code, ev ->
-                if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
-                if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) centerDown = true
-                if (ev.action == KeyEvent.ACTION_UP && centerDown) { centerDown = false; openZmanim() }
-                true
-            }
+            setOnKeyListener(Dpad.OkPress(onClick = { openZmanim() }))
         }
     }
 
@@ -211,11 +206,8 @@ class DayActivity : BaseActivity() {
                 }
             }
             setOnClickListener { showEvent(e) }
-            setOnKeyListener { _, code, ev ->
-                if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
-                if (ev.action == KeyEvent.ACTION_UP) showEvent(e)
-                true
-            }
+            // OK opens the event; holding OK goes straight to Delete (same as the event's Delete soft key).
+            setOnKeyListener(Dpad.OkPress(onClick = { showEvent(e) }, onHold = if (e.deletable) ({ confirmDelete(e) }) else null))
         }
     }
 
@@ -263,13 +255,8 @@ class DayActivity : BaseActivity() {
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) {
-                if (eventRows.isEmpty()) {
-                    scroll.smoothScrollBy(0, dp(if (code == KeyEvent.KEYCODE_DPAD_DOWN) 40f else -40f))
-                } else {
-                    val delta = if (code == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1
-                    val next = (eventIndex + delta).coerceIn(0, eventRows.lastIndex)
-                    eventRows[next].requestFocus()
-                }
+                // One row per press; the day's text above the first row (and below the last) can still be scrolled to.
+                eventIndex = Dpad.stepRows(scroll, eventRows, eventIndex, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }
             return true
         }

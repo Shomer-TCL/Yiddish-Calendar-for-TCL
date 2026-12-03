@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.shomer.calendar.dpad.Dpad
 
 /**
  * Menu → Help: short, plain help for keys, soft keys, touch and the New event screen.
@@ -97,11 +98,7 @@ class HelpActivity : BaseActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val code = event.keyCode
-        if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) scroll.smoothScrollBy(0, dp(if (code == KeyEvent.KEYCODE_DPAD_DOWN) 40f else -40f))
-            return true
-        }
+        if (Dpad.scrollPage(scroll, event)) return true
         return super.dispatchKeyEvent(event)
     }
 }

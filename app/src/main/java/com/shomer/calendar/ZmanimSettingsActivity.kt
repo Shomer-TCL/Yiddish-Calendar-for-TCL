@@ -14,6 +14,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.shomer.calendar.dpad.Dpad
 import android.widget.TextView
 import java.time.ZoneId
 
@@ -263,9 +264,8 @@ class ZmanimSettingsActivity : BaseActivity() {
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) {
-                val delta = if (code == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1
-                val next = (focusIndex + delta).coerceIn(0, rowList.lastIndex)
-                if (next != focusIndex) rowList[next].view.requestFocus()
+                // One row per press; a section's text is never skipped, the page stops at both ends.
+                focusIndex = Dpad.stepRows(scroll, rowList.map { it.view }, focusIndex, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }
             return true
         }

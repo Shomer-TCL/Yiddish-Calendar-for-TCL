@@ -5,11 +5,11 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.shomer.calendar.dpad.Dpad
 
 /**
  * One form row (New event): small label, the value under it, NO arrows. OK or a tap opens [open]
@@ -55,13 +55,7 @@ class PickRow(
         view.addView(titleView); view.addView(valueView)
         view.setOnFocusChangeListener { _, has -> paint(); onFocus?.invoke(has) }
         view.setOnClickListener { open() }
-        var centerDown = false
-        view.setOnKeyListener { _, code, ev ->
-            if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
-            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) centerDown = true
-            if (ev.action == KeyEvent.ACTION_UP && centerDown) { centerDown = false; open() }
-            true
-        }
+        view.setOnKeyListener(Dpad.OkPress(onClick = { open() }))
         refresh()
         paint()
     }
@@ -154,13 +148,7 @@ class SettingRow(
             onFocus?.invoke(has)
         }
         view.setOnClickListener { onOk(); refresh() }
-        var centerDown = false
-        view.setOnKeyListener { _, code, ev ->
-            if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
-            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) centerDown = true
-            if (ev.action == KeyEvent.ACTION_UP && centerDown) { centerDown = false; onOk(); refresh() }
-            true
-        }
+        view.setOnKeyListener(Dpad.OkPress(onClick = { onOk(); refresh() }))
         refresh()
     }
 

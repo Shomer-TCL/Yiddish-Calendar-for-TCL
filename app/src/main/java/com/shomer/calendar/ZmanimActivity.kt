@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.shomer.calendar.dpad.Dpad
 import android.widget.TextView
 import java.time.LocalDate
 
@@ -175,13 +176,8 @@ class ZmanimActivity : BaseActivity() {
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) {
-                val down = code == KeyEvent.KEYCODE_DPAD_DOWN
-                if (focusRows.isEmpty()) scroll.smoothScrollBy(0, dp(if (down) 40f else -40f))
-                else {
-                    // At the top, Up also scrolls back to the place details above the first row.
-                    if (!down && index == 0) scroll.smoothScrollTo(0, 0)
-                    focusRows[(index + if (down) 1 else -1).coerceIn(0, focusRows.lastIndex)].requestFocus()
-                }
+                // One row per press; at the top, Up still scrolls back to the place details above the first row.
+                index = Dpad.stepRows(scroll, focusRows, index, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }
             return true
         }
