@@ -92,14 +92,24 @@ class CalendarRegressionTest {
         val (_, p) = prefs()
         assertTrue(p.rtlGrid); assertTrue(p.hebrewMonths); assertTrue(p.showParsha)
         assertFalse(p.inIsrael); assertEquals(0, p.hebrewText)
-        assertEquals(1, p.theme)
-        p.theme = 0; assertEquals(0, p.theme)
+        assertEquals("Modern-1 starts in Dark", 0, p.theme)
         p.theme = 1; assertEquals(1, p.theme)
+        p.theme = 0; assertEquals(0, p.theme)
         p.hebrewText = 99; assertEquals(2, p.hebrewText)
         p.rtlGrid = false; assertFalse(p.rtlGrid)
         p.saveCalendarId = -2; assertEquals(-2L, p.saveCalendarId)
         p.ownEventIds = setOf("12", "14"); assertEquals(setOf("12", "14"), p.ownEventIds)
         p.bump(); assertEquals(1, p.revision)
+    }
+
+    @Test fun modernThemeMigrationRunsOnceAndKeepsLaterChoice() {
+        val (context, prefs) = prefs()
+        // Simulate a Light preference saved before the modern-1 migration.
+        prefs.theme = 1
+        assertEquals(0, prefs.theme)
+
+        prefs.theme = 1
+        assertEquals("Light survives reopening preferences", 1, Prefs(context).theme)
     }
 
     @Test fun screenshotShabbosIsHebrewInAllModes() {

@@ -55,7 +55,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("rtl_grid", true)
         set(v) = sp.edit().putBoolean("rtl_grid", v).apply()
 
-    /** 0 = Dark, 1 = Light (default on first run). A saved choice is kept. */
+    /** 0 = Dark, 1 = Light. Modern-1 applies Dark once, then keeps the user's choice. */
     var theme: Int
         get() {
             // modern-1: switch every install to the dark Shomer look once; Settings can change it back.
