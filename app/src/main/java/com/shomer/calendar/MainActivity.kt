@@ -1,7 +1,6 @@
 package com.shomer.calendar
 
 import androidx.appcompat.widget.AppCompatTextView
-import android.Manifest
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
@@ -90,7 +89,6 @@ class MainActivity : BaseActivity() {
         cv.itemAnimator = null // instant page changes (slow MT6739 CPU)
         setupCalendar()
         seenRevision = prefs.revision
-        askPermissionsOnce()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -422,18 +420,6 @@ class MainActivity : BaseActivity() {
                 else -> null
             }
         }.getOrNull()
-    }
-
-    private fun askPermissionsOnce() {
-        if (prefs.askedPermissions || events.hasCalendarPermission()) return
-        prefs.askedPermissions = true
-        androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 1)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        loadEventDots()
-        cv.notifyCalendarChanged()
     }
 
     /**

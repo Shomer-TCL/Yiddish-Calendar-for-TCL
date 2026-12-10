@@ -45,6 +45,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("nightfall", true)
         set(v) = sp.edit().putBoolean("nightfall", v).apply()
 
+    internal var nightfallLocation: NightfallLocation
+        get() = NightfallLocation.entries.firstOrNull { it.name == sp.getString("nightfall_location", null) }
+            ?: NightfallLocation.ZMANIM_PLACE
+        set(v) = sp.edit().putString("nightfall_location", v.name).apply()
+
     /** UI and month-grid direction: true (default) = right-to-left (Sunday on the right, titles on the right); false = left-to-right. */
     var rtlGrid: Boolean
         get() = sp.getBoolean("rtl_grid", true)
@@ -71,10 +76,6 @@ class Prefs(context: Context) {
         get() = sp.getStringSet("own_ids", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("own_ids", v).apply()
 
-    var askedPermissions: Boolean
-        get() = sp.getBoolean("asked_perms", false)
-        set(v) = sp.edit().putBoolean("asked_perms", v).apply()
-
     // ---- Zmanim (Settings → Zmanim) ----
 
     /** Show the Zmanim row on the day screen. */
@@ -87,17 +88,22 @@ class Prefs(context: Context) {
         get() = sp.getInt("zm_source", 0)
         set(v) = sp.edit().putInt("zm_source", v).apply()
 
-    /** Place for zmanim. Until one is chosen: Jerusalem when In Israel is on, else Brooklyn (Boro Park). */
-    var zmPlace: Place
+    /** The saved city, coordinates or last GPS fix; null before selection or if the saved fields are invalid. */
+    internal val chosenZmanimPlace: Place?
         get() {
-            if (!sp.contains("zm_lat")) return if (inIsrael) Zmanim.DEFAULT_IL else Zmanim.DEFAULT_US
+            val lat = sp.getString("zm_lat", null)?.toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null
+            val lon = sp.getString("zm_lon", null)?.toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null
+            val tz = sp.getString("zm_tz", null) ?: return null
+            if (runCatching { java.time.ZoneId.of(tz) }.isFailure) return null
             return Place(
                 sp.getString("zm_name", "") ?: "",
-                sp.getString("zm_lat", "0")!!.toDoubleOrNull() ?: 0.0,
-                sp.getString("zm_lon", "0")!!.toDoubleOrNull() ?: 0.0,
-                sp.getString("zm_tz", "") ?: "",
+                lat, lon, tz,
             )
         }
+
+    /** Place for zmanim. Until one is chosen: Jerusalem when In Israel is on, else Brooklyn (Boro Park). */
+    var zmPlace: Place
+        get() = chosenZmanimPlace ?: if (inIsrael) Zmanim.DEFAULT_IL else Zmanim.DEFAULT_US
         set(v) = sp.edit().putString("zm_name", v.name).putString("zm_lat", v.lat.toString())
             .putString("zm_lon", v.lon.toString()).putString("zm_tz", v.tz).apply()
 

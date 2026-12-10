@@ -140,6 +140,25 @@ class CalendarRegressionTest {
         } finally { TimeZone.setDefault(old) }
     }
 
+    @Test fun selectedNightfallLocationDoesNotChangeFestivalRules() {
+        val (c, p) = prefs()
+        val l = Luach(c, p)
+        val instant = Instant.parse("2026-11-07T20:00:00Z")
+        p.zmPlace = Place("Tokyo", 35.6762, 139.6503, "Asia/Tokyo")
+        assertEquals("Tokyo", l.nightfallPlace().name)
+        val tokyoToday = l.today(instant)
+        p.inIsrael = true
+        assertEquals(tokyoToday, l.today(instant))
+        assertTrue(l.jc(tokyoToday).inIsrael)
+        p.nightfallLocation = NightfallLocation.BROOKLYN
+        assertEquals(LocalDate.of(2026, 11, 7), l.today(instant))
+        assertTrue(l.jc(l.today(instant)).inIsrael)
+        p.nightfallLocation = NightfallLocation.JERUSALEM
+        p.inIsrael = false
+        assertEquals(LocalDate.of(2026, 11, 8), l.today(instant))
+        assertFalse(l.jc(l.today(instant)).inIsrael)
+    }
+
     private fun occurrences(anchor: String, rule: String?, from: String, to: String) =
         EventOccurrences.expand(ZonedDateTime.parse(anchor), 3_600_000, rule,
             Instant.parse(from).toEpochMilli(), Instant.parse(to).toEpochMilli())
