@@ -122,6 +122,28 @@ class EventsHelpTest {
         assertFalse(all.any { it.contains("OK to choose") || it.contains("Type with the keypad") })
     }
 
+    @Test fun recreatedEventEditorRestoresPickerFocusWithoutSaving() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val before = Robolectric.buildActivity(EditEventActivity::class.java).setup()
+        idle()
+        val activity = before.get()
+        val root = activity.window.decorView
+        val reminder = views(root).filterIsInstance<ViewGroup>()
+            .filter { it.isFocusable && it.isShown }.last()
+        assertTrue(texts(reminder).contains("Reminder"))
+        assertTrue(reminder.requestFocus())
+        assertSame(reminder, root.findFocus())
+
+        val state = android.os.Bundle()
+        before.pause().saveInstanceState(state).stop().destroy()
+        val restored = Robolectric.buildActivity(EditEventActivity::class.java).setup(state).get()
+        idle()
+        val focused = checkNotNull(restored.window.decorView.findFocus())
+        assertTrue(texts(focused).contains("Reminder"))
+        assertEquals(restored.getString(R.string.sk_change),
+            restored.findViewById<TextView>(R.id.skCenter).text.toString())
+    }
+
     // ---- Help ----
     @Test fun menuItemFiveIsHelpAndOpensHelpScreen() {
         val m = main()
