@@ -93,6 +93,28 @@ class SoftKeyAndLegacyTest {
         }
     }
 
+    @Test fun canceledNumberReleaseDoesNotSelectButNextNormalPressDoes() {
+        val dlg = KeyDialog(main()).title("Synthetic choice")
+        var picked = 0
+        dlg.item("Pick") { picked++ }.show()
+        val code = KeyEvent.KEYCODE_1
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        val t = now()
+        dlg.dispatchKeyEvent(down(code, t))
+        dlg.dispatchKeyEvent(KeyEvent(t, now(), KeyEvent.ACTION_UP, code, 0, 0, -1, 0, KeyEvent.FLAG_CANCELED))
+        idle()
+        assertTrue(dlg.isShowing)
+        assertEquals(0, picked)
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        val next = now()
+        dlg.dispatchKeyEvent(down(code, next))
+        dlg.dispatchKeyEvent(up(code, next))
+        idle()
+        assertFalse(dlg.isShowing)
+        assertEquals(1, picked)
+    }
+
     @Test fun menuSurvivesTheUpOfThePressThatOpenedIt() {
         val a = main(); ShadowSystemClock.advanceBy(Duration.ofMillis(50))
         val t = now()

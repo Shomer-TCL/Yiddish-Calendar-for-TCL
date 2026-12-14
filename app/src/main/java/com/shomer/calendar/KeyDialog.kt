@@ -277,7 +277,10 @@ class KeyDialog(private val act: BaseActivity) :
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downs += code
         // Act on UP. Accept an UP without its DOWN only if the press began after the dialog appeared
         // (phones that hide soft-key DOWNs); the UP of the press that OPENED the dialog is ignored.
-        val up = event.action == KeyEvent.ACTION_UP && (downs.remove(code) || (shownAt > 0 && (event.downTime <= 0 || event.downTime > shownAt)))
+        val released = event.action == KeyEvent.ACTION_UP
+        val matchedDown = released && downs.remove(code)
+        val up = released && !event.isCanceled &&
+            (matchedDown || (shownAt > 0 && (event.downTime <= 0 || event.downTime > shownAt)))
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             val bar = findViewById<View>(R.id.softBar)
             val label = when {
