@@ -41,6 +41,26 @@ class FixesTest {
     }
     private fun text(a: android.app.Activity, id: Int) = a.findViewById<TextView>(id).text.toString()
 
+    @Test fun zmanimWithNoRowsDoesNotAdvertiseOpenAndRecoversWhenRowsReturn() {
+        val prefs = Prefs(ctx)
+        prefs.zmHidden = Zmanim.ALL.map { it.id }.toSet()
+        val controller = Robolectric.buildActivity(ZmanimActivity::class.java,
+            Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup()
+        val activity = controller.get()
+        val scroll = activity.findViewById<View>(R.id.scroll)
+
+        assertEquals("", text(activity, R.id.skCenter))
+        assertEquals(activity.getString(R.string.sk_menu), text(activity, R.id.skLeft))
+        assertEquals(activity.getString(R.string.sk_back), text(activity, R.id.skRight))
+        assertTrue(scroll.isFocusable)
+
+        controller.pause()
+        prefs.zmHidden = emptySet()
+        controller.resume()
+        assertEquals(activity.getString(R.string.sk_open), text(activity, R.id.skCenter))
+        assertFalse(scroll.isFocusable)
+    }
+
     // ---- 1. holiday labels always visible ----
     @Test fun shortHolidayLabelsFitAndCoverTheYear() {
         val l = luach()

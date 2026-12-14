@@ -56,7 +56,6 @@ class ZmanimActivity : BaseActivity() {
         val p = palette
         setHeader(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregShort(date).substringAfter(' '))
         findViewById<TextView>(R.id.headerRight).textSize = 14f
-        setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
 
         val place = prefs.zmPlace
         val hint = findViewById<TextView>(R.id.hint)
@@ -86,10 +85,13 @@ class ZmanimActivity : BaseActivity() {
             }
             rows.addView(zmanRow(it))
         }
-        if (focusRows.isNotEmpty()) {
+        val hasTimes = focusRows.isNotEmpty()
+        setSoftKeys(getString(R.string.sk_menu), if (hasTimes) getString(R.string.sk_open) else "", getString(R.string.sk_back))
+        scroll.isFocusable = !hasTimes
+        if (hasTimes) {
             index = keep.coerceIn(0, focusRows.lastIndex)
             focusRows[index].requestFocus()
-        } else { scroll.isFocusable = true; scroll.requestFocus() }
+        } else scroll.requestFocus()
     }
 
     private fun zmanRow(item: Zmanim.Item): View = LinearLayout(this).apply {
