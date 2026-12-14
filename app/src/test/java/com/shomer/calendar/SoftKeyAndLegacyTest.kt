@@ -52,6 +52,24 @@ class SoftKeyAndLegacyTest {
         assertNull("DOWN+UP must not open it twice", started(a))
     }
 
+    @Test fun nextAddPressWorksWhenPreviousReleaseWentToAnotherScreen() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java,
+            Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 1, 21).toEpochDay())).setup()
+        val a = controller.get()
+        val code = KeyEvent.KEYCODE_SOFT_RIGHT
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        a.dispatchKeyEvent(down(code))
+        idle()
+        assertEquals(EditEventActivity::class.java.name, started(a))
+
+        // The editor gets the release; the month screen is paused and gets no matching UP.
+        controller.pause().resume()
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        press(a, code)
+        assertEquals(EditEventActivity::class.java.name, started(a))
+        assertNull("the fresh DOWN+UP must only open the editor once", started(a))
+    }
+
     @Test fun everyRightSoftCodeOpensAddEvent() {
         for (code in listOf(KeyEvent.KEYCODE_SOFT_RIGHT, KeyEvent.KEYCODE_F2)) {
             val a = main(); ShadowSystemClock.advanceBy(Duration.ofMillis(50))

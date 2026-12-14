@@ -128,6 +128,12 @@ abstract class BaseActivity : AppCompatActivity() {
     private val softDowns = mutableSetOf<Int>()
     private var resumedAt = 0L
 
+    override fun onPause() {
+        // The release can be delivered to the screen opened on DOWN, not to this Activity.
+        softDowns.clear()
+        super.onPause()
+    }
+
     override fun onPostResume() {
         super.onPostResume()
         resumedAt = android.os.SystemClock.uptimeMillis()
