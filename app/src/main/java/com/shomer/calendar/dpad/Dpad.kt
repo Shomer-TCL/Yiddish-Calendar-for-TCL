@@ -2,13 +2,14 @@ package com.shomer.calendar.dpad
 
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.ScrollView
 import com.shomer.calendar.SoftKeys
 
 /**
  * Small D-pad layer for the flip phone (no touch, no Menu key). Only the parts this app uses:
  *  - [isOk]: the keys that mean OK.
- *  - [OkPress]: OK acts on its UP; a held OK runs a row's second action instead (once), and its UP is then swallowed.
+ *  - [installOkPress]: OK acts on its UP; a held OK runs a row's second action instead (once), and its UP is then swallowed.
  *  - [stepRows]: Up/Down on a page of rows inside a ScrollView: one row per press, but text between or around the
  *    rows is never skipped (the page scrolls a step first), and the page stops cleanly at both ends.
  *  - [scrollPage]: Up/Down on a page of plain text: one step per press.
@@ -76,28 +77,50 @@ object Dpad {
     }
 
     /**
-     * OK handling for one row, as its OnKeyListener. OK DOWNs are consumed; the row acts on the UP of a press that
-     * started on it (the OK that opened this screen does not act). Holding OK runs [onHold] once (when given)
-     * and the UP after it does nothing. Without [onHold], a held OK still acts once on its UP.
+     * OK acts on the same uninterrupted press that began on this row. Hardware repeats may
+     * invoke [onHold] once; a hold never also clicks. Preserve the row's visual focus listener.
      */
-    class OkPress(private val onClick: () -> Unit, private val onHold: (() -> Unit)? = null) : View.OnKeyListener {
-        private var down = false
-        private var held = false
-
-        override fun onKey(v: View?, keyCode: Int, event: KeyEvent): Boolean {
-            if (!isOk(keyCode)) return false
-            when (event.action) {
-                KeyEvent.ACTION_DOWN -> {
-                    if (event.repeatCount == 0) { down = true; held = false }
-                    else if (down && !held && onHold != null) { held = true; onHold.invoke() }
-                }
-                KeyEvent.ACTION_UP -> {
-                    val act = down && !held && !event.isCanceled
-                    down = false; held = false
-                    if (act) onClick()
-                }
+    fun installOkPress(view: View, onClick: () -> Unit, onHold: (() -> Unit)? = null) {
+        val press = RowPress()
+        val originalFocus = view.onFocusChangeListener
+        view.setOnFocusChangeListener { v, hasFocus ->
+            if (!hasFocus) press.clear()
+            originalFocus?.onFocusChange(v, hasFocus)
+        }
+        val windowFocus = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (!hasFocus) press.clear()
+        }
+        var observer: ViewTreeObserver? = null
+        fun watchWindow() {
+            view.viewTreeObserver.also {
+                it.addOnWindowFocusChangeListener(windowFocus)
+                observer = it
             }
-            return true
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = watchWindow()
+
+            override fun onViewDetachedFromWindow(v: View) {
+                press.clear()
+                observer?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(windowFocus)
+                observer = null
+            }
+        })
+        if (view.isAttachedToWindow) watchWindow()
+        view.setOnKeyListener { _, keyCode, event ->
+            if (!isOk(keyCode)) return@setOnKeyListener false
+            val key = RowPress.Key(keyCode, event.deviceId, event.downTime)
+            val action = when (event.action) {
+                KeyEvent.ACTION_DOWN -> press.down(key, event.repeatCount, event.isCanceled, onHold != null)
+                KeyEvent.ACTION_UP -> press.up(key, event.isCanceled)
+                else -> RowPress.Action.NONE
+            }
+            when (action) {
+                RowPress.Action.CLICK -> onClick()
+                RowPress.Action.HOLD -> onHold?.invoke()
+                RowPress.Action.NONE -> Unit
+            }
+            true
         }
     }
 }

@@ -55,7 +55,7 @@ class PickRow(
         view.addView(titleView); view.addView(valueView)
         view.setOnFocusChangeListener { _, has -> paint(); onFocus?.invoke(has) }
         view.setOnClickListener { open() }
-        view.setOnKeyListener(Dpad.OkPress(onClick = { open() }))
+        Dpad.installOkPress(view, onClick = { open() })
         refresh()
         paint()
     }
@@ -148,7 +148,7 @@ class SettingRow(
             onFocus?.invoke(has)
         }
         view.setOnClickListener { onOk(); refresh() }
-        view.setOnKeyListener(Dpad.OkPress(onClick = { onOk(); refresh() }))
+        Dpad.installOkPress(view, onClick = { onOk(); refresh() })
         refresh()
     }
 

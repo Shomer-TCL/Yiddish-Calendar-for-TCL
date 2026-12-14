@@ -150,7 +150,7 @@ class DayActivity : BaseActivity() {
             }
             setOnClickListener { openZmanim() }
             // Act on OK's UP only after its DOWN reached this row, so the OK press that opened the day does not open Zmanim.
-            setOnKeyListener(Dpad.OkPress(onClick = { openZmanim() }))
+            Dpad.installOkPress(this, onClick = { openZmanim() })
         }
     }
 
@@ -207,7 +207,8 @@ class DayActivity : BaseActivity() {
             }
             setOnClickListener { showEvent(e) }
             // OK opens the event; holding OK goes straight to Delete (same as the event's Delete soft key).
-            setOnKeyListener(Dpad.OkPress(onClick = { showEvent(e) }, onHold = if (e.deletable) ({ confirmDelete(e) }) else null))
+            Dpad.installOkPress(this, onClick = { showEvent(e) },
+                onHold = if (e.deletable) ({ confirmDelete(e) }) else null)
         }
     }
 

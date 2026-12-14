@@ -119,13 +119,7 @@ class ZmanimActivity : BaseActivity() {
             if (has) { index = focusRows.indexOf(me).coerceAtLeast(0); FocusNav.ensureVisible(scroll, me, dp(24f)) }
         }
         setOnClickListener { details(item) }
-        var centerDown = false
-        setOnKeyListener { _, code, ev ->
-            if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
-            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) centerDown = true
-            if (ev.action == KeyEvent.ACTION_UP && centerDown) { centerDown = false; details(item) }
-            true
-        }
+        Dpad.installOkPress(this, onClick = { details(item) })
     }
 
     /** OK on a time: its name in both scripts, the exact time with seconds, and the opinion it follows. */
