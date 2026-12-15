@@ -302,9 +302,17 @@ class KeyDialog(private val act: BaseActivity) :
         if (decimal && inp != null && (code == KeyEvent.KEYCODE_STAR || code == KeyEvent.KEYCODE_POUND)) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 val t = inp.text.toString()
-                val n = if (code == KeyEvent.KEYCODE_STAR) { if ('.' in t) t else "$t." }
-                        else { if (t.startsWith("-")) t.drop(1) else "-$t" }
-                inp.setText(n); inp.setSelection(n.length)
+                if (code == KeyEvent.KEYCODE_STAR) {
+                    val n = if ('.' in t) t else "$t."
+                    inp.setText(n); inp.setSelection(n.length)
+                } else {
+                    val start = inp.selectionStart.takeIf { it >= 0 } ?: t.length
+                    val end = inp.selectionEnd.takeIf { it >= 0 } ?: start
+                    val removing = t.startsWith("-")
+                    val delta = if (removing) -1 else 1
+                    inp.setText(if (removing) t.drop(1) else "-$t")
+                    inp.setSelection((start + delta).coerceIn(0, inp.length()), (end + delta).coerceIn(0, inp.length()))
+                }
             }
             return true
         }

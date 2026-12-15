@@ -57,6 +57,23 @@ class Release025Test {
     private fun monthsRow(a: SettingsActivity) =
         views(a.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Hebrew months")) } as ViewGroup
 
+    @Test fun coordinateSignTogglePreservesTheSelectedDigits() {
+        val activity = mainCtl().get()
+        val dialog = KeyDialog(activity).decimalInput("Latitude", "12.34") {}
+        dialog.show()
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setSelection(3, 5)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_POUND)
+        assertEquals("-12.34", input.text.toString())
+        assertEquals(4, input.selectionStart)
+        assertEquals(6, input.selectionEnd)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_POUND)
+        assertEquals("12.34", input.text.toString())
+        assertEquals(3, input.selectionStart)
+        assertEquals(5, input.selectionEnd)
+        dialog.dismiss()
+    }
+
     @Test fun invalidGoToDateKeepsTheInputOpenForCorrection() {
         val activity = mainCtl().get()
         val before = activity.selectedDate
