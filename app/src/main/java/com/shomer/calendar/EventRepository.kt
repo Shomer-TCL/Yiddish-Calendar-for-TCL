@@ -1,6 +1,7 @@
 package com.shomer.calendar
 
 import android.Manifest
+import android.content.ContentProviderOperation
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -8,6 +9,8 @@ import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.provider.CalendarContract
+import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Events
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -23,7 +26,7 @@ data class Ev(
     val location: String,
     val notes: String,
     val local: Boolean,      // stored only in this app (no phone calendar)
-    val deletable: Boolean,  // created by this app
+    val deletable: Boolean,  // may offer the Delete action; live access is checked separately
 )
 
 enum class SaveResult { PHONE, PHONE_WITHOUT_REMINDER, LOCAL }
@@ -111,7 +114,6 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
 
     private fun providerInstances(begin: Long, end: Long): List<Ev> {
         if (!hasCalendarPermission()) return emptyList()
-        val own = prefs.ownEventIds
         val out = mutableListOf<Ev>()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, begin); ContentUris.appendId(it, end)
@@ -128,7 +130,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
                 val id = c.getLong(0)
                 out += Ev(
                     id, c.getString(1) ?: "(no title)", c.getLong(2), c.getLong(3), c.getInt(4) == 1,
-                    c.getString(5) ?: "", c.getString(6) ?: "", local = false, deletable = id.toString() in own,
+                    c.getString(5) ?: "", c.getString(6) ?: "", local = false, deletable = true,
                 )
             }
         }
@@ -185,7 +187,6 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
         // a usable row ID, don't retry locally or report the save as failed.
         val id = runCatching { ContentUris.parseId(uri) }.getOrNull()?.takeIf { it >= 0 }
             ?: return if (reminderMinutes != null) SaveResult.PHONE_WITHOUT_REMINDER else SaveResult.PHONE
-        prefs.ownEventIds = prefs.ownEventIds + id.toString()
         if (reminderMinutes != null) {
             val reminderUri = runCatching {
                 context.contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, ContentValues().apply {
@@ -199,16 +200,92 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
         return SaveResult.PHONE
     }
 
-    /** Deletes the whole event (all repeats). Only for events this app created. */
-    fun delete(e: Ev): Boolean {
-        if (!e.deletable) return false
-        if (e.local) return db.delete(e.id)
-        val id = e.id.toString()
-        if (!hasCalendarPermission() || id !in prefs.ownEventIds) return false
-        val removed = context.contentResolver.delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, e.id), null, null) > 0
-        if (removed) prefs.ownEventIds = prefs.ownEventIds - id
-        return removed
+    internal enum class DeleteResult { DELETED, READY, NO_PERMISSION, READ_ONLY, CHANGED, FAILED }
+
+    internal data class DeleteTicket(
+        val event: Ev,
+        val eventFields: Map<String, String?> = emptyMap(),
+        val calendarFields: Map<String, String?> = emptyMap(),
+    ) {
+        val calendarLabel: String get() = listOfNotNull(
+            calendarFields[Calendars.CALENDAR_DISPLAY_NAME], calendarFields[Calendars.ACCOUNT_NAME],
+        ).filter { it.isNotBlank() }.joinToString(" · ")
+        val exception: Boolean get() = !eventFields[Events.ORIGINAL_ID].isNullOrEmpty() ||
+            !eventFields[Events.ORIGINAL_SYNC_ID].isNullOrEmpty()
+        val series: Boolean get() = !eventFields[Events.RRULE].isNullOrEmpty() || !eventFields[Events.RDATE].isNullOrEmpty()
     }
+
+    private val eventFields = arrayOf(Events._ID, Events.CALENDAR_ID, Events.TITLE, Events.DTSTART,
+        Events.DTEND, Events.DURATION, Events.ALL_DAY, Events.EVENT_TIMEZONE, Events.EVENT_END_TIMEZONE,
+        Events.EVENT_LOCATION, Events.DESCRIPTION, Events.RRULE, Events.RDATE, Events.EXRULE, Events.EXDATE,
+        Events.ORIGINAL_ID, Events.ORIGINAL_SYNC_ID, Events.ORIGINAL_INSTANCE_TIME, Events._SYNC_ID,
+        Events.UID_2445, Events.ORGANIZER, Events.IS_ORGANIZER, Events.DELETED)
+    private val calendarFields = arrayOf(Calendars._ID, Calendars.ACCOUNT_NAME, Calendars.ACCOUNT_TYPE,
+        Calendars.OWNER_ACCOUNT, Calendars.CALENDAR_DISPLAY_NAME, Calendars.CALENDAR_ACCESS_LEVEL)
+
+    private fun snapshot(uri: android.net.Uri, columns: Array<String>): Map<String, String?>? =
+        checkNotNull(context.contentResolver.query(uri, columns, null, null, null)).use { c ->
+            if (!c.moveToFirst()) null else columns.associateWith { c.getString(c.getColumnIndexOrThrow(it)) }
+                .also { check(!c.moveToNext()) }
+        }
+
+    internal fun prepareDelete(e: Ev): Pair<DeleteResult, DeleteTicket?> {
+        if (!e.deletable) return DeleteResult.READ_ONLY to null
+        if (e.local) return DeleteResult.READY to DeleteTicket(e)
+        if (!hasCalendarPermission()) return DeleteResult.NO_PERMISSION to null
+        return try {
+            // Revalidate the exact occurrence the user saw; timestamps on a repeating master
+            // are not the same as the occurrence timestamps shown in the day view.
+            val uri = ContentUris.withAppendedId(Events.CONTENT_URI, e.id)
+            val live = snapshot(uri, eventFields) ?: return DeleteResult.CHANGED to null
+            if (live[Events.DELETED] != "0" ||
+                e !in providerInstances(e.startMillis - 1, e.endMillis + 1) ||
+                live != snapshot(uri, eventFields)) return DeleteResult.CHANGED to null
+            val calendarId = live[Events.CALENDAR_ID]?.toLongOrNull() ?: return DeleteResult.FAILED to null
+            val calendar = snapshot(ContentUris.withAppendedId(Calendars.CONTENT_URI, calendarId), calendarFields)
+                ?: return DeleteResult.CHANGED to null
+            val access = calendar[Calendars.CALENDAR_ACCESS_LEVEL]?.toIntOrNull() ?: return DeleteResult.FAILED to null
+            if (access < Calendars.CAL_ACCESS_EDITOR &&
+                !(access >= Calendars.CAL_ACCESS_CONTRIBUTOR && live[Events.IS_ORGANIZER] == "1")) {
+                return DeleteResult.READ_ONLY to null
+            }
+            DeleteResult.READY to DeleteTicket(e, live, calendar)
+        } catch (_: Exception) {
+            (if (hasCalendarPermission()) DeleteResult.FAILED else DeleteResult.NO_PERMISSION) to null
+        }
+    }
+
+    private fun predicate(fields: Map<String, String?>): Pair<String, Array<String>> =
+        fields.entries.joinToString(" AND ") { (key, value) ->
+            if (value == null) "$key IS NULL" else "$key = ?"
+        } to fields.values.filterNotNull().toTypedArray()
+
+    internal fun commitDelete(ticket: DeleteTicket): DeleteResult {
+        if (ticket.event.local) return runCatching { db.delete(ticket.event.id) }
+            .fold({ if (it) DeleteResult.DELETED else DeleteResult.CHANGED }, { DeleteResult.FAILED })
+        val (state, fresh) = prepareDelete(ticket.event)
+        if (state != DeleteResult.READY) return state
+        if (fresh != ticket) return DeleteResult.CHANGED
+        return try {
+            val (calendarWhere, calendarArgs) = predicate(ticket.calendarFields)
+            val (eventWhere, eventArgs) = predicate(ticket.eventFields)
+            // CalendarProvider's item delete can ignore its WHERE clause. The collection branch
+            // honors it. Assert the calendar in the same batch; no yield or alternate delete path.
+            val ops = arrayListOf(
+                ContentProviderOperation.newAssertQuery(Calendars.CONTENT_URI)
+                    .withSelection(calendarWhere, calendarArgs).withExpectedCount(1).build(),
+                ContentProviderOperation.newDelete(Events.CONTENT_URI)
+                    .withSelection(eventWhere, eventArgs).withExpectedCount(1).build(),
+            )
+            val result = context.contentResolver.applyBatch(CalendarContract.AUTHORITY, ops)
+            if (result.size == 2 && result[1].count == 1) DeleteResult.DELETED else DeleteResult.FAILED
+        } catch (_: Exception) {
+            if (hasCalendarPermission()) DeleteResult.FAILED else DeleteResult.NO_PERMISSION
+        }
+    }
+
+    /** Legacy local-only helper; provider deletions always require a prepared confirmation ticket. */
+    fun delete(e: Ev): Boolean = e.local && e.deletable && db.delete(e.id)
 
     // ---------- Local fallback store ----------
 

@@ -4,6 +4,8 @@ The calendar app of the Shomer ROM for the TCL Flip 2 (4058G, Android 11): a Heb
 
 There are no ads, and the app does not use the internet. Calendar permission is requested only when you choose **Settings → Save events to → Use phone calendar**. Local events and offline calendar lookups need no permission prompt. Location permission is asked only if you pick GPS for zmanim; it uses Android’s location services, not the Google Play Services SDK. The app itself makes no network requests. Android backup is enabled; the operating system may back up preferences and local events according to your phone’s backup settings.
 
+Editable events in the phone calendar can be deleted in the app after confirmation and a fresh match of the selected event and calendar access. Read-only events cannot be deleted. Deletions from synced calendars can also sync to the account.
+
 This is version 0.3.0-modern1 (package `com.shomer.calendar`). It runs on Android 5.0 and up, and it targets Android 11.
 
 ## Features

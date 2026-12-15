@@ -245,6 +245,93 @@ class EventsHelpTest {
         assertEquals("Local entry", r.readDay(jan21).events.single().title)
     }
 
+    @Test fun deleteConfirmationShowsTheSingleDayEvenForAllDayEvents() {
+        val r = repo()
+        r.add("Exact date", jan21, null, Repeat.NEVER, null)
+        val a = Robolectric.buildActivity(DayActivity::class.java,
+            Intent(ctx, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
+        DayActivity::class.java.getDeclaredMethod("confirmDelete", Ev::class.java)
+            .apply { isAccessible = true }.invoke(a, r.eventsOn(jan21).single())
+        val lines = texts(dialog().window!!.decorView)
+        assertTrue(lines.contains("Exact date"))
+        assertTrue(lines.contains("Thu Jan 21"))
+    }
+
+    @Test fun liveEditableProviderEventDeleteIsScopedAndNeverRetried() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val read = android.Manifest.permission.READ_CALENDAR
+        val write = android.Manifest.permission.WRITE_CALENDAR
+        shadowOf(app).grantPermissions(read, write)
+        val eventsUri = android.provider.CalendarContract.Events.CONTENT_URI
+        val calsUri = android.provider.CalendarContract.Calendars.CONTENT_URI
+        val start = jan21.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        var title = "Existing event"
+        var access = 600
+        var zeroRows = false
+        var deletes = 0
+        val provider = object : android.content.ContentProvider() {
+            override fun onCreate() = true
+            override fun getType(uri: android.net.Uri): String? = null
+            override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?,
+                selectionArgs: Array<out String>?, sortOrder: String?): android.database.Cursor {
+                if (uri == calsUri && projection == null) {
+                    assertTrue(requireNotNull(selection).contains("calendar_access_level = ?"))
+                    assertTrue(requireNotNull(selectionArgs).contains("600"))
+                    return android.database.MatrixCursor(arrayOf("_id")).apply { addRow(arrayOf(12)) }
+                }
+                val cols = requireNotNull(projection).toList()
+                val fields: Map<String, Any> = if (uri == calsUri || uri.toString().startsWith("$calsUri/")) {
+                    mapOf("_id" to 12, "calendar_access_level" to access, "account_name" to "synthetic",
+                        "account_type" to "LOCAL", "calendar_displayName" to "Synthetic calendar")
+                } else {
+                    mapOf("_id" to 31, "event_id" to 31, "calendar_id" to 12, "title" to title,
+                        "begin" to start, "end" to start + 86_400_000L, "dtstart" to start,
+                        "dtend" to start + 86_400_000L, "allDay" to 1, "deleted" to 0, "isOrganizer" to 0)
+                }
+                return android.database.MatrixCursor(cols.toTypedArray()).apply {
+                    addRow(cols.map { fields[it] }.toTypedArray())
+                }
+            }
+            override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+            override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?,
+                selectionArgs: Array<out String>?) = 0
+            override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+                assertEquals(eventsUri, uri)
+                assertTrue(requireNotNull(selection).contains("_id = ?"))
+                assertTrue(selection.contains("calendar_id = ?"))
+                assertTrue(selection.contains("title = ?"))
+                assertTrue(requireNotNull(selectionArgs).contains("Existing event"))
+                deletes++
+                return if (zeroRows) 0 else 1
+            }
+        }
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(android.provider.CalendarContract.AUTHORITY, provider)
+        val r = repo()
+        val entry = r.eventsOn(jan21).single()
+        assertTrue(Prefs(ctx).ownEventIds.isEmpty())
+        val (status, ticket) = r.prepareDelete(entry)
+        assertEquals(EventRepository.DeleteResult.READY, status)
+        val accepted = requireNotNull(ticket)
+
+        title = "Rebuilt event"
+        assertEquals(EventRepository.DeleteResult.CHANGED, r.commitDelete(accepted))
+        title = "Existing event"
+        access = 200
+        assertEquals(EventRepository.DeleteResult.READ_ONLY, r.commitDelete(accepted))
+        access = 600
+        shadowOf(app).denyPermissions(write)
+        assertEquals(EventRepository.DeleteResult.NO_PERMISSION, r.commitDelete(accepted))
+        shadowOf(app).grantPermissions(write)
+        assertEquals(0, deletes)
+
+        zeroRows = true
+        assertEquals(EventRepository.DeleteResult.FAILED, r.commitDelete(accepted))
+        assertEquals(1, deletes)
+        zeroRows = false
+        assertEquals(EventRepository.DeleteResult.DELETED, r.commitDelete(accepted))
+        assertEquals(2, deletes)
+    }
+
     @Test fun oldOneDayEventsStillWork() {
         val r = repo()
         r.add("Old style", jan21, null, Repeat.NEVER, null)            // default days = 1 (old call)

@@ -227,14 +227,34 @@ class DayActivity : BaseActivity() {
         d.show()
     }
 
+    private fun deleteMessage(result: EventRepository.DeleteResult) = when (result) {
+        EventRepository.DeleteResult.DELETED -> "Deleted"
+        EventRepository.DeleteResult.NO_PERMISSION -> "Allow phone calendar access to delete this event."
+        EventRepository.DeleteResult.READ_ONLY -> "This event cannot be deleted from a read-only calendar."
+        EventRepository.DeleteResult.CHANGED -> "Event changed or is no longer available."
+        else -> "Could not delete"
+    }
+
     private fun confirmDelete(e: Ev) {
-        KeyDialog(this).title("Delete?").line(e.title).line("Repeating events are deleted completely.")
-            .center(getString(R.string.sk_delete)) {
-                runCatching { events.delete(e) }
-                    .onSuccess { toast(if (it) "Deleted" else "Could not delete") }
-                    .onFailure { toast("Could not delete") }
-                render()
-            }.show()
+        val (result, ticket) = events.prepareDelete(e)
+        if (ticket == null) {
+            toast(deleteMessage(result))
+            return
+        }
+        val dialog = KeyDialog(this).title("Delete?").line(e.title).line(timeText(e))
+        val dates = spanOf(e)?.let { (first, last, _) -> luach.gregShort(first) + " – " + luach.gregShort(last) }
+        dialog.line(dates ?: luach.gregShort(date))
+        if (ticket.calendarLabel.isNotEmpty()) dialog.line(ticket.calendarLabel)
+        if (e.location.isNotEmpty()) dialog.line("Where", e.location)
+        when {
+            ticket.exception -> dialog.line("This removes the changed occurrence. The original occurrence may reappear.")
+            ticket.series -> dialog.line("This deletes the whole series.")
+            e.local -> dialog.line("For repeating events, this deletes the whole series.")
+        }
+        dialog.center(getString(R.string.sk_delete)) {
+            toast(deleteMessage(events.commitDelete(ticket)))
+            render()
+        }.show()
     }
 
     override fun onLeftSoft() {
