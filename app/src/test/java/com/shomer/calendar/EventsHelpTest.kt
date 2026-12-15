@@ -144,6 +144,28 @@ class EventsHelpTest {
             restored.findViewById<TextView>(R.id.skCenter).text.toString())
     }
 
+    @Test fun dayResumeKeepsTheSameEventRowFocused() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        Prefs(ctx).saveCalendarId = -2L
+        val repository = repo()
+        assertEquals(SaveResult.LOCAL, repository.add("First synthetic row", jan21, 8 * 60, Repeat.NEVER, null))
+        assertEquals(SaveResult.LOCAL, repository.add("Second synthetic row", jan21, 9 * 60, Repeat.NEVER, null))
+        val controller = Robolectric.buildActivity(DayActivity::class.java,
+            Intent(ctx, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, jan21.toEpochDay())).setup()
+        val root = controller.get().window.decorView
+        idle()
+        val row = views(root).filterIsInstance<ViewGroup>()
+            .first { it.isFocusable && it.isClickable && texts(it).contains("Second synthetic row") }
+        assertTrue(row.requestFocus())
+        assertSame(row, root.findFocus())
+
+        controller.pause().resume()
+        idle()
+        val focused = checkNotNull(root.findFocus())
+        assertNotSame("the day rebuilt its rows", row, focused)
+        assertTrue(texts(focused).contains("Second synthetic row"))
+    }
+
     // ---- Help ----
     @Test fun menuItemFiveIsHelpAndOpensHelpScreen() {
         val m = main()

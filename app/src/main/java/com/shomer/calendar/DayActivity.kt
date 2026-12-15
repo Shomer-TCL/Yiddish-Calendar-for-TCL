@@ -49,10 +49,11 @@ class DayActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        render()
+        render(restoreFocus = true)
     }
 
-    private fun render() {
+    private fun render(restoreFocus: Boolean = false) {
+        val wanted = if (restoreFocus) eventRows.firstOrNull { it.isFocused }?.tag else null
         content.removeAllViews()
         val p = palette
         setSoftKeys(getString(R.string.sk_menu), "", getString(R.string.sk_back))
@@ -91,7 +92,7 @@ class DayActivity : BaseActivity() {
         eventIndex = 0
         val list = runCatching { events.eventsOn(date) }.getOrDefault(emptyList())
         // Zmanim: shown like the first event of the day; OK opens the full list (Settings → Zmanim).
-        if (prefs.zmShow) zmanimRow()?.let { eventRows += it; content.addView(it) }
+        if (prefs.zmShow) zmanimRow()?.let { it.tag = "zmanim"; eventRows += it; content.addView(it) }
         if (list.isEmpty()) {
             content.addView(AppCompatTextView(this).apply {
                 text = tr("No events."); textSize = 13f; setTextColor(p.sub)
@@ -102,6 +103,7 @@ class DayActivity : BaseActivity() {
         } else {
             for (e in list) {
                 val row = eventRow(e)
+                row.tag = Triple(e.local, e.id, e.startMillis)
                 eventRows += row
                 content.addView(row)
             }
@@ -112,7 +114,8 @@ class DayActivity : BaseActivity() {
         } else {
             setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
             scroll.isFocusable = false
-            eventRows.first().requestFocus()
+            val target = wanted?.let { key -> eventRows.firstOrNull { it.tag == key } }
+            (target ?: eventRows.first()).requestFocus()
         }
     }
 
