@@ -398,10 +398,8 @@ class MainActivity : BaseActivity() {
 
     private fun goToDate() {
         KeyDialog(this).title("Go to date")
-            .numberInput("MMDDYYYY") { s ->
-                val date = parseTypedDate(s)
-                if (date == null) toast("Not a date") else moveTo(date)
-            }
+            .numberInput("MMDDYYYY") { s -> parseTypedDate(s)?.let { moveTo(it) } }
+            .validateInput { s -> if (parseTypedDate(s) == null) "Not a date" else null }
             .preview { s ->
                 val date = parseTypedDate(s)
                 if (s.isBlank()) "Type month, day, year (MMDDYYYY)"

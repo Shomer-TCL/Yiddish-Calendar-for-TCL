@@ -57,6 +57,24 @@ class Release025Test {
     private fun monthsRow(a: SettingsActivity) =
         views(a.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Hebrew months")) } as ViewGroup
 
+    @Test fun invalidGoToDateKeepsTheInputOpenForCorrection() {
+        val activity = mainCtl().get()
+        val before = activity.selectedDate
+        press(activity::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        val dialog = ShadowDialog.getLatestDialog() as KeyDialog
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setText("02302027")
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(dialog.isShowing)
+        assertEquals("02302027", input.text.toString())
+        assertEquals(before, activity.selectedDate)
+
+        input.setText("02282027")
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertFalse(dialog.isShowing)
+        assertEquals(LocalDate.of(2027, 2, 28), activity.selectedDate)
+    }
+
     // ---- 1. Settings toggle = # key ----
     @Test fun hebrewMonthsToggleWorksByOkAndTapAndMatchesPref() {
         assertTrue(Prefs(ctx).hebrewMonths)

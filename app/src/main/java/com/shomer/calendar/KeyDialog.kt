@@ -29,6 +29,7 @@ class KeyDialog(private val act: BaseActivity) :
     private var centerLabel = ""; private var centerAction: (() -> Unit)? = null
     private var input: EditText? = null
     private var inputHint = ""
+    private var inputError: ((String) -> String?)? = null
     private var onInput: ((String) -> Unit)? = null
 
     private var decimal = false
@@ -53,6 +54,7 @@ class KeyDialog(private val act: BaseActivity) :
     fun left(label: String, action: () -> Unit) = apply { leftLabel = act.tr(label); leftAction = action }
     fun center(label: String, action: () -> Unit) = apply { centerLabel = act.tr(label); centerAction = action }
     fun numberInput(hint: String, done: (String) -> Unit) = apply { inputHint = hint; onInput = done }
+    fun validateInput(error: (String) -> String?) = apply { inputError = error }
     /** Signed decimal entry for coordinates: * types ".", # toggles the minus sign. */
     fun decimalInput(hint: String, initial: String = "", done: (String) -> Unit) =
         apply { inputHint = hint; onInput = done; decimal = true; inputInitial = initial }
@@ -315,7 +317,9 @@ class KeyDialog(private val act: BaseActivity) :
             SoftKeys.isCenter(code) && (onInput != null || (items.isEmpty() && centerAction != null)) -> {
                 if (up) {
                     val text = input?.text?.toString().orEmpty()
-                    dismissThen { if (onInput != null) onInput!!(text) else centerAction!!.invoke() }
+                    val error = if (onInput != null) inputError?.invoke(text) else null
+                    if (error != null) act.toast(error)
+                    else dismissThen { if (onInput != null) onInput!!(text) else centerAction!!.invoke() }
                 }
                 return true
             }
