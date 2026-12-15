@@ -57,6 +57,28 @@ class Release025Test {
     private fun monthsRow(a: SettingsActivity) =
         views(a.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Hebrew months")) } as ViewGroup
 
+    @Test fun reopenedInputDialogDoesNotSubmitOnReleaseFromPreviousShowing() {
+        val activity = mainCtl().get()
+        var submitted: String? = null
+        val dialog = KeyDialog(activity).decimalInput("Latitude", "12.34") { submitted = it }
+        dialog.show()
+        ShadowSystemClock.advanceBy(Duration.ofMillis(40))
+        val first = SystemClock.uptimeMillis()
+        dialog.dispatchKeyEvent(KeyEvent(first, first, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+        dialog.dismiss()
+        assertFalse(dialog.isShowing)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(40))
+        dialog.show()
+        val now = SystemClock.uptimeMillis()
+        dialog.dispatchKeyEvent(KeyEvent(first, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+        idle()
+        assertTrue(dialog.isShowing)
+        assertNull(submitted)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("12.34", submitted)
+        assertFalse(dialog.isShowing)
+    }
+
     @Test fun coordinateSignTogglePreservesTheSelectedDigits() {
         val activity = mainCtl().get()
         val dialog = KeyDialog(activity).decimalInput("Latitude", "12.34") {}

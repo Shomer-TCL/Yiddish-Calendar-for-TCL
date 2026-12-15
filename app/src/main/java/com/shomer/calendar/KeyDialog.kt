@@ -269,7 +269,12 @@ class KeyDialog(private val act: BaseActivity) :
 
     override fun dismiss() = dismissThen({})
 
-    override fun onStart() { super.onStart(); shownAt = android.os.SystemClock.uptimeMillis() }
+    override fun onStart() {
+        super.onStart()
+        // A release from a previous showing must not bypass this showing's time guard.
+        downs.clear()
+        shownAt = android.os.SystemClock.uptimeMillis()
+    }
 
     /** Keys whose DOWN reached this dialog. An UP without its DOWN (e.g. the OK press that opened the dialog) is ignored. */
     private val downs = mutableSetOf<Int>()
