@@ -113,7 +113,13 @@ object Dpad {
         })
         if (view.isAttachedToWindow) watchWindow()
         view.setOnKeyListener { _, keyCode, event ->
-            if (!isOk(keyCode)) return@setOnKeyListener false
+            if (!isOk(keyCode)) {
+                // A direction press can scroll without moving focus. It still interrupts OK.
+                if (event.action == KeyEvent.ACTION_DOWN && keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    press.clear()
+                }
+                return@setOnKeyListener false
+            }
             val key = RowPress.Key(keyCode, event.deviceId, event.downTime)
             val action = when (event.action) {
                 KeyEvent.ACTION_DOWN -> press.down(key, event.repeatCount, event.isCanceled, onHold != null)
