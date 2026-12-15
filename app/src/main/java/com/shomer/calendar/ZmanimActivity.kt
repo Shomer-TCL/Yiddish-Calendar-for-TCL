@@ -49,7 +49,8 @@ class ZmanimActivity : BaseActivity() {
 
     private val heUi get() = prefs.hebrewText >= 2
 
-    private fun render() {
+    private fun render(keepFocusedTime: Boolean = true) {
+        val wanted = if (keepFocusedTime) focusRows.firstOrNull { it.isFocused }?.tag else null
         val keep = index
         rows.removeAllViews()
         focusRows.clear()
@@ -89,12 +90,14 @@ class ZmanimActivity : BaseActivity() {
         setSoftKeys(getString(R.string.sk_menu), if (hasTimes) getString(R.string.sk_open) else "", getString(R.string.sk_back))
         scroll.isFocusable = !hasTimes
         if (hasTimes) {
-            index = keep.coerceIn(0, focusRows.lastIndex)
+            val matching = wanted?.let { id -> focusRows.indexOfFirst { it.tag == id } } ?: -1
+            index = if (matching >= 0) matching else keep.coerceIn(0, focusRows.lastIndex)
             focusRows[index].requestFocus()
         } else scroll.requestFocus()
     }
 
     private fun zmanRow(item: Zmanim.Item): View = LinearLayout(this).apply {
+        tag = item.def.id
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         isFocusable = true
@@ -152,7 +155,7 @@ class ZmanimActivity : BaseActivity() {
     override fun onLeftSoft() {
         KeyDialog(this)
             .item("Zmanim settings") { startActivity(Intent(this, ZmanimSettingsActivity::class.java)) }
-            .item("Today") { date = luach.today(); index = 0; render() }
+            .item("Today") { date = luach.today(); index = 0; render(keepFocusedTime = false) }
             .show()
     }
 
@@ -167,7 +170,7 @@ class ZmanimActivity : BaseActivity() {
             return true
         }
         if (code == KeyEvent.KEYCODE_0) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) { date = luach.today(); index = 0; render() }
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) { date = luach.today(); index = 0; render(keepFocusedTime = false) }
             return true
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
