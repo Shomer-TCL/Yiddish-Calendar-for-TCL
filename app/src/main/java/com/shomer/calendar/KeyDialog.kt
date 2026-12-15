@@ -303,8 +303,14 @@ class KeyDialog(private val act: BaseActivity) :
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 val t = inp.text.toString()
                 if (code == KeyEvent.KEYCODE_STAR) {
-                    val n = if ('.' in t) t else "$t."
-                    inp.setText(n); inp.setSelection(n.length)
+                    val anchor = inp.selectionStart.takeIf { it >= 0 } ?: t.length
+                    val cursor = inp.selectionEnd.takeIf { it >= 0 } ?: anchor
+                    val start = minOf(anchor, cursor)
+                    val end = maxOf(anchor, cursor)
+                    val dot = t.indexOf('.')
+                    if (dot < 0 || dot in start until end) {
+                        inp.text?.replace(start, end, ".")
+                    }
                 } else {
                     val start = inp.selectionStart.takeIf { it >= 0 } ?: t.length
                     val end = inp.selectionEnd.takeIf { it >= 0 } ?: start

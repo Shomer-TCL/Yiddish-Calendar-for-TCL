@@ -74,6 +74,21 @@ class Release025Test {
         dialog.dismiss()
     }
 
+    @Test fun coordinateDecimalKeyInsertsAtCaretWithoutDuplicatingThePoint() {
+        val activity = mainCtl().get()
+        val dialog = KeyDialog(activity).decimalInput("Latitude", "1234") {}
+        dialog.show()
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setSelection(2)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        assertEquals("12.34", input.text.toString())
+        input.setSelection(1)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        assertEquals("12.34", input.text.toString())
+        assertEquals(1, input.selectionStart)
+        dialog.dismiss()
+    }
+
     @Test fun invalidGoToDateKeepsTheInputOpenForCorrection() {
         val activity = mainCtl().get()
         val before = activity.selectedDate
