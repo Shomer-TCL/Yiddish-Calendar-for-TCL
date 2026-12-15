@@ -71,7 +71,12 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun onPause() { clockHandler.removeCallbacks(clockTick); super.onPause() }
+    override fun onPause() {
+        clockHandler.removeCallbacks(clockTick)
+        // The release may be delivered to another screen after this activity pauses.
+        finishGridRepeat()
+        super.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -338,7 +343,11 @@ class MainActivity : BaseActivity() {
 
     /** After a hold, cancel any leftover glide and sit on exactly one month with the ring on the selected day. */
     private fun onGridKeyUp(code: Int) {
-        if (!isRepeatableNav(code) || !keyHeldRepeating) return
+        if (isRepeatableNav(code)) finishGridRepeat()
+    }
+
+    private fun finishGridRepeat() {
+        if (!keyHeldRepeating) return
         keyHeldRepeating = false
         selectionRing.hide()
         ringGliding = false

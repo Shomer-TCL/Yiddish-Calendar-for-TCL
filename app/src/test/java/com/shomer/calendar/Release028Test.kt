@@ -130,6 +130,24 @@ class Release028Test {
         assertTrue(aligned(cal(a)))
     }
 
+    @Test fun pausingWhileDirectionRepeatsSettlesWithoutWaitingForItsRelease() {
+        Motion.overrideEnabled = true
+        Prefs(ctx).applyHebrewMonths(false)
+        val ctl = Robolectric.buildActivity(MainActivity::class.java, Intent(ctx, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 4, 1).toEpochDay())).setup()
+        val a = ctl.get()
+        idle(); settle()
+        val repeating = MainActivity::class.java.getDeclaredField("keyHeldRepeating").apply { isAccessible = true }
+        down(a, KeyEvent.KEYCODE_DPAD_RIGHT, 0)
+        repeat(4) { down(a, KeyEvent.KEYCODE_DPAD_RIGHT, it + 1) }
+        assertTrue(repeating.getBoolean(a))
+        val selected = a.selectedDate
+
+        ctl.pause()
+        assertFalse(repeating.getBoolean(a))
+        assertEquals(selected, a.selectedDate)
+    }
+
     @Test fun holdingRightAcrossAMonthJumpsCleanly() {
         Motion.overrideEnabled = true
         val start = LocalDate.of(2027, 4, 1)
