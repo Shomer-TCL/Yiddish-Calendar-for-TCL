@@ -414,11 +414,18 @@ class MainActivity : BaseActivity() {
     private fun goToDate() {
         KeyDialog(this).title("Go to date")
             .numberInput("MMDDYYYY") { s -> parseTypedDate(s)?.let { moveTo(it) } }
-            .validateInput { s -> if (parseTypedDate(s) == null) "Not a date" else null }
+            .validateInput { s ->
+                val date = parseTypedDate(s)
+                when {
+                    date == null -> "Not a date"
+                    !pages.contains(date) -> "End of calendar"
+                    else -> null
+                }
+            }
             .preview { s ->
                 val date = parseTypedDate(s)
                 if (s.isBlank()) "Type month, day, year (MMDDYYYY)"
-                else if (date == null) "…"
+                else if (date == null || !pages.contains(date)) "…"
                 else luach.mixed(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregShort(date))
             }
             .show()

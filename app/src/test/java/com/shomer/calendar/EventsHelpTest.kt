@@ -195,11 +195,19 @@ class EventsHelpTest {
         shadowOf(app).grantPermissions(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
         var inserts = 0
         var throwOnInstances = false
+        var throwOnSave = false
+        var returnProviderEvent = false
         val provider = object : android.content.ContentProvider() {
             override fun onCreate() = true
             override fun getType(uri: android.net.Uri): String? = null
             override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?,
                 selectionArgs: Array<out String>?, sortOrder: String?): android.database.Cursor? {
+                if (returnProviderEvent && uri.path.orEmpty().startsWith("/instances")) {
+                    val begin = jan21.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                    return android.database.MatrixCursor(requireNotNull(projection).toList().toTypedArray()).apply {
+                        addRow(arrayOf<Any?>(41L, "Readable provider event", begin, begin + 86_400_000L, 1, null, null))
+                    }
+                }
                 if (uri != android.provider.CalendarContract.Calendars.CONTENT_URI) {
                     if (throwOnInstances) throw IllegalStateException("Synthetic provider unavailable")
                     return null
@@ -211,6 +219,7 @@ class EventsHelpTest {
             override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri {
                 assertEquals(android.provider.CalendarContract.Events.CONTENT_URI, uri)
                 inserts++
+                if (throwOnSave) throw IllegalStateException("synthetic lost reply")
                 return uri.buildUpon().appendPath("unavailable").build()
             }
             override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?) = 0
@@ -240,6 +249,19 @@ class EventsHelpTest {
         throwOnInstances = true
         assertTrue(r.readDay(jan21).sourceUnavailable)
         assertEquals("Local entry", r.readDay(jan21).events.single().title)
+
+        throwOnSave = true
+        val failure = runCatching { r.add("Unconfirmed save", jan21, null, Repeat.NEVER, null) }
+        assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("Check the day"))
+        assertEquals(2, inserts)
+        assertEquals("Local entry", r.readDay(jan21).events.single().title)
+
+        returnProviderEvent = true
+        shadowOf(app).denyPermissions(android.Manifest.permission.WRITE_CALENDAR)
+        assertFalse(r.hasCalendarPermission())
+        val readOnly = r.readDay(jan21)
+        assertFalse(readOnly.sourceUnavailable)
+        assertEquals(setOf("Local entry", "Readable provider event"), readOnly.events.map { it.title }.toSet())
         shadowOf(app).denyPermissions(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
         assertFalse(r.readDay(jan21).sourceUnavailable)
         assertEquals("Local entry", r.readDay(jan21).events.single().title)
@@ -330,6 +352,42 @@ class EventsHelpTest {
         zeroRows = false
         assertEquals(EventRepository.DeleteResult.DELETED, r.commitDelete(accepted))
         assertEquals(2, deletes)
+    }
+
+    @Test fun localTimedRepeatsKeepTheirOriginalZoneAcrossTravelAndDst() {
+        val saved = java.util.TimeZone.getDefault()
+        val origin = java.time.ZoneId.of("America/New_York")
+        val day = LocalDate.of(2027, 3, 21)
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(origin.id))
+            repo().add("Original-zone repeat", LocalDate.of(2027, 3, 7), 9 * 60, Repeat.WEEKLY, null)
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+            val event = repo().eventsOn(day).single()
+            assertEquals(EventDates.timedStart(day, 9 * 60, origin), event.startMillis)
+        } finally {
+            java.util.TimeZone.setDefault(saved)
+        }
+    }
+
+    @Test fun legacyLocalDatabaseUpgradePreservesExistingRows() {
+        val start = jan21.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        ctx.openOrCreateDatabase("local_events.db", Context.MODE_PRIVATE, null).use { db ->
+            db.execSQL("CREATE TABLE events (_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, " +
+                "start INTEGER NOT NULL, end_ INTEGER NOT NULL, all_day INTEGER NOT NULL, rrule TEXT)")
+            db.execSQL("INSERT INTO events(title,start,end_,all_day) VALUES('Legacy',?, ?,1)",
+                arrayOf<Any>(start, start + 86_400_000L))
+            db.version = 1
+        }
+        assertEquals("Legacy", repo().eventsOn(jan21).single().title)
+    }
+
+    @Test fun gpsCacheUsesOnlyRecentSameBootFixes() {
+        val minute = 60_000_000_000L
+        val now = 80 * minute
+        assertTrue(isRecentLocation(now - 29 * minute, now))
+        assertFalse(isRecentLocation(now - 30 * minute, now))
+        assertFalse(isRecentLocation(now + minute, now))
+        assertFalse(isRecentLocation(0, now))
     }
 
     @Test fun oldOneDayEventsStillWork() {

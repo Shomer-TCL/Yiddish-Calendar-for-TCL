@@ -234,6 +234,7 @@ class EditEventActivity : BaseActivity() {
     }
 
     override fun onLeftSoft() {
+        if (isFinishing) return
         val t = title.text.toString().trim()
         if (t.isEmpty()) {
             toast("Type a title first")

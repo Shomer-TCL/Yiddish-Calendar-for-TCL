@@ -45,9 +45,10 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val db by lazy { LocalDb(context) }
 
-    fun hasCalendarPermission(): Boolean =
-        // ContextCompat: on Android 5.x (no runtime permissions) install-time grants count as granted.
-        androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED &&
+    private fun canReadCalendar(): Boolean =
+        androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+
+    fun hasCalendarPermission(): Boolean = canReadCalendar() &&
             androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     data class Cal(val id: Long, val name: String, val account: String)
@@ -113,7 +114,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
     }
 
     private fun providerInstances(begin: Long, end: Long): List<Ev> {
-        if (!hasCalendarPermission()) return emptyList()
+        if (!canReadCalendar()) return emptyList()
         val out = mutableListOf<Ev>()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, begin); ContentUris.appendId(it, end)
@@ -149,6 +150,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
         require(startMinutes == null || startMinutes in 0..1439) { "Invalid time" }
         require(reminderMinutes == null || reminderMinutes >= 0) { "Invalid reminder" }
         val allDay = startMinutes == null
+        val eventZone = if (allDay) ZoneOffset.UTC else zone
         val start: Long
         val end: Long
         if (allDay) {
@@ -156,12 +158,12 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             end = date.plusDays(days.toLong()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         } else {
             // Multi-day timed event: from the start time on the first day to one hour after it on the last day.
-            start = EventDates.timedStart(date, startMinutes!!, zone)
-            end = EventDates.timedStart(date.plusDays(days - 1L), startMinutes, zone) + 3_600_000L
+            start = EventDates.timedStart(date, startMinutes!!, eventZone)
+            end = EventDates.timedStart(date.plusDays(days - 1L), startMinutes, eventZone) + 3_600_000L
         }
         val cal = targetCalendar()
         if (cal == null) {
-            db.insert(title, start, end, allDay, repeat.rrule)
+            db.insert(title, start, end, allDay, repeat.rrule, eventZone)
             return SaveResult.LOCAL
         }
         val v = ContentValues().apply {
@@ -169,7 +171,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             put(CalendarContract.Events.TITLE, title)
             put(CalendarContract.Events.DTSTART, start)
             put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
-            put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else zone.id)
+            put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else eventZone.id)
             if (repeat.rrule != null) {
                 put(CalendarContract.Events.RRULE, repeat.rrule)
                 put(CalendarContract.Events.DURATION, if (allDay) "P${days}D" else "PT${(end - start) / 1000}S")
@@ -178,9 +180,14 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             }
             put(CalendarContract.Events.HAS_ALARM, if (reminderMinutes != null) 1 else 0)
         }
-        val uri = runCatching { context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v) }.getOrNull()
+        val uri = try {
+            context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v)
+        } catch (e: Exception) {
+            // The provider may have committed before losing its reply. Never create a local duplicate.
+            throw IllegalStateException("Phone calendar did not confirm the save. Check the day before retrying.", e)
+        }
         if (uri == null) {
-            db.insert(title, start, end, allDay, repeat.rrule)
+            db.insert(title, start, end, allDay, repeat.rrule, eventZone)
             return SaveResult.LOCAL
         }
         // The successful insert has already written the event. If the provider does not return
@@ -289,20 +296,22 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
 
     // ---------- Local fallback store ----------
 
-    private class LocalDb(context: Context) : SQLiteOpenHelper(context, "local_events.db", null, 1) {
+    private class LocalDb(context: Context) : SQLiteOpenHelper(context, "local_events.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 "CREATE TABLE events (_id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, " +
-                    "start INTEGER NOT NULL, end_ INTEGER NOT NULL, all_day INTEGER NOT NULL, rrule TEXT)",
+                    "start INTEGER NOT NULL, end_ INTEGER NOT NULL, all_day INTEGER NOT NULL, rrule TEXT, event_zone TEXT)",
             )
         }
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion < 2) db.execSQL("ALTER TABLE events ADD COLUMN event_zone TEXT")
+        }
 
-        fun insert(title: String, start: Long, end: Long, allDay: Boolean, rrule: String?) {
+        fun insert(title: String, start: Long, end: Long, allDay: Boolean, rrule: String?, eventZone: ZoneId) {
             writableDatabase.insertOrThrow("events", null, ContentValues().apply {
                 put("title", title); put("start", start); put("end_", end)
-                put("all_day", if (allDay) 1 else 0); put("rrule", rrule)
+                put("all_day", if (allDay) 1 else 0); put("rrule", rrule); put("event_zone", eventZone.id)
             })
         }
 
@@ -311,11 +320,13 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
         /** Expands simple repeats (FREQ=DAILY/WEEKLY/MONTHLY/YEARLY) into occurrences in [begin, end). */
         fun instances(begin: Long, end: Long): List<Ev> {
             val out = mutableListOf<Ev>()
-            readableDatabase.rawQuery("SELECT _id, title, start, end_, all_day, rrule FROM events WHERE start < ?", arrayOf(end.toString())).use { c ->
+            readableDatabase.rawQuery("SELECT _id, title, start, end_, all_day, rrule, event_zone FROM events WHERE start < ?", arrayOf(end.toString())).use { c ->
                 while (c.moveToNext()) {
                     val id = c.getLong(0); val title = c.getString(1); val s = c.getLong(2); val e = c.getLong(3)
                     val allDay = c.getInt(4) == 1; val rule = c.getString(5)
-                    val z = if (allDay) ZoneOffset.UTC else ZoneId.systemDefault()
+                    val z = if (allDay) ZoneOffset.UTC else c.getString(6)?.let {
+                        runCatching { ZoneId.of(it) }.getOrNull()
+                    } ?: ZoneId.systemDefault()
                     val anchor = Instant.ofEpochMilli(s).atZone(z)
                     for ((os, oe) in EventOccurrences.expand(anchor, e - s, rule, begin, end)) {
                         out += Ev(id, title, os, oe, allDay, "", "", local = true, deletable = true)

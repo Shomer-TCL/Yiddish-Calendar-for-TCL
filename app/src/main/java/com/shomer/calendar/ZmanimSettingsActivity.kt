@@ -203,15 +203,18 @@ class ZmanimSettingsActivity : BaseActivity() {
         stopGps()
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val providers = runCatching { lm.getProviders(true) }.getOrDefault(emptyList())
-        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-        if (last != null && System.currentTimeMillis() - last.time < 30 * 60_000L) { gotFix(last); return }
+        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.elapsedRealtimeNanos }
+        if (last != null && isRecentLocation(last.elapsedRealtimeNanos, android.os.SystemClock.elapsedRealtimeNanos())) {
+            gotFix(last)
+            return
+        }
         val provider = when {
             LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
             LocationManager.NETWORK_PROVIDER in providers -> LocationManager.NETWORK_PROVIDER
             else -> null
         }
         if (provider == null) {
-            if (last != null) gotFix(last) else toast(tr("Location is off. Turn it on, or choose a city."), long = true)
+            toast(tr("Location is off. Turn it on, or choose a city."), long = true)
             return
         }
         val l = object : LocationListener {
@@ -232,7 +235,7 @@ class ZmanimSettingsActivity : BaseActivity() {
         handler.postDelayed({
             if (gpsListener === l) {
                 stopGps()
-                if (last != null) gotFix(last) else toast(tr("No GPS fix. Choose a city or type coordinates."), long = true)
+                toast(tr("No GPS fix. Choose a city or type coordinates."), long = true)
             }
         }, 120_000L)
     }
@@ -282,3 +285,7 @@ class ZmanimSettingsActivity : BaseActivity() {
 
     companion object { private const val REQ_LOC = 31 }
 }
+
+/** A cached position must be fresh on the same monotonic boot clock. */
+internal fun isRecentLocation(fixNanos: Long, nowNanos: Long): Boolean =
+    fixNanos > 0 && fixNanos <= nowNanos && nowNanos - fixNanos < 30L * 60 * 1_000_000_000

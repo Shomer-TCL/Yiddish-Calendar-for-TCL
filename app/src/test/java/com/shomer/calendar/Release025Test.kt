@@ -129,6 +129,19 @@ class Release025Test {
         assertEquals(LocalDate.of(2027, 2, 28), activity.selectedDate)
     }
 
+    @Test fun unsupportedGoToDateKeepsInputOpenAndDoesNotMoveSelection() {
+        val activity = mainCtl().get()
+        val before = activity.selectedDate
+        press(activity::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        val dialog = ShadowDialog.getLatestDialog() as KeyDialog
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setText("01011900")
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(dialog.isShowing)
+        assertEquals("01011900", input.text.toString())
+        assertEquals(before, activity.selectedDate)
+    }
+
     // ---- 1. Settings toggle = # key ----
     @Test fun hebrewMonthsToggleWorksByOkAndTapAndMatchesPref() {
         assertTrue(Prefs(ctx).hebrewMonths)

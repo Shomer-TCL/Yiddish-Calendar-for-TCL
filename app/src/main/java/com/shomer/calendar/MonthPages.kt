@@ -65,7 +65,10 @@ class MonthPages(val hebrew: Boolean, today: LocalDate) : MonthPageSource.Provid
         return g
     }
 
-    fun contains(date: LocalDate) = offsetOf(date) in 0..lastOffset
+    fun contains(date: LocalDate): Boolean {
+        val (lastMonth, days) = range(lastOffset)
+        return date >= range(0).first && date < lastMonth.plusDays(days.toLong())
+    }
 
     /** Same day-of-month, [n] pages later (clamped: 30 Cheshvan -> 29 Kislev etc.). */
     fun addMonths(date: LocalDate, n: Int): LocalDate {
