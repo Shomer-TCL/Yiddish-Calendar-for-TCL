@@ -253,6 +253,7 @@ class DayActivity : BaseActivity() {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 val forward = if (prefs.rtlGrid) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
                 date = date.plusDays(if (code == forward) 1 else -1)
+                scroll.scrollTo(0, 0)
                 render()
             }
             return true

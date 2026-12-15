@@ -290,6 +290,25 @@ class Release028Test {
         assertFalse(shavuos.contains("…"))
     }
 
+    @Test fun switchingDaysStartsFromTheTopBeforeTheNewLayout() {
+        val day = Robolectric.buildActivity(
+            DayActivity::class.java,
+            Intent(ctx, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, LocalDate.of(2027, 4, 22).toEpochDay()),
+        ).setup().get()
+        val scroll = day.findViewById<android.widget.ScrollView>(R.id.scroll)
+        val content = day.findViewById<android.widget.LinearLayout>(R.id.content)
+        content.addView(View(day), android.widget.LinearLayout.LayoutParams(100, 1600))
+        scroll.measure(
+            View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+        )
+        scroll.layout(0, 0, 240, 200)
+        scroll.scrollTo(0, 240)
+        assertEquals(240, scroll.scrollY)
+        day.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT))
+        assertEquals(0, scroll.scrollY)
+    }
+
     @Test fun screensDoNotExplainKeys() {
         val event = Robolectric.buildActivity(EditEventActivity::class.java).setup().get()
         val eventHint = event.findViewById<TextView>(R.id.hint)
