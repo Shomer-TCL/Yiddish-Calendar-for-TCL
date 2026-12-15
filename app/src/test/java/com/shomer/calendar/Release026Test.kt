@@ -119,7 +119,9 @@ class Release026Test {
         assertFalse("Settings toggle turns right-to-left off too", Prefs(ctx).rtlGrid)
 
         val s2 = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        assertEquals("OFF", rtlRow(s2).getChildAt(1).contentDescription)
+        val rtlOff = rtlRow(s2).createAccessibilityNodeInfo()
+        assertTrue(rtlOff.isCheckable)
+        assertFalse(rtlOff.isChecked)
         assertEquals(View.LAYOUT_DIRECTION_LTR, s2.window.decorView.layoutDirection)
         rtlRow(s2).requestFocus()
         press(s2::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
@@ -127,8 +129,12 @@ class Release026Test {
         assertTrue("Right-to-left is a manual override afterwards", Prefs(ctx).rtlGrid)
 
         val s3 = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        assertEquals("ON", rtlRow(s3).getChildAt(1).contentDescription)
-        assertEquals("OFF", monthsRow(s3).getChildAt(1).contentDescription)
+        val rtlOn = rtlRow(s3).createAccessibilityNodeInfo()
+        assertTrue(rtlOn.isCheckable)
+        assertTrue(rtlOn.isChecked)
+        val monthsOff = monthsRow(s3).createAccessibilityNodeInfo()
+        assertTrue(monthsOff.isCheckable)
+        assertFalse(monthsOff.isChecked)
         assertEquals(View.LAYOUT_DIRECTION_RTL, s3.window.decorView.layoutDirection)
     }
 

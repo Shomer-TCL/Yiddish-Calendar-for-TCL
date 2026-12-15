@@ -154,12 +154,13 @@ class SettingsActivity : BaseActivity() {
         val calendars = events.writableCalendars()
         val ids = listOf(-1L) + calendars.map { it.id } + listOf(-2L)
         val names = listOf("Automatic") + calendars.map { it.name } + listOf("This phone only")
-        KeyDialog(this).title("Save events to").choices(names, ids.indexOf(prefs.saveCalendarId).coerceAtLeast(0)) { i ->
+        KeyDialog(this).title("Save events to").choices(names, ids.indexOf(prefs.saveCalendarId).takeIf { it >= 0 } ?: ids.lastIndex) { i ->
             prefs.saveCalendarId = ids[i]; changed()
         }.show()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) {
@@ -186,6 +187,7 @@ class SettingsActivity : BaseActivity() {
         if (requestCode != REQ_CAL) return
         val ok = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         if (ok && events.hasCalendarPermission()) pickTarget()
+        else toast(tr("No calendar permission. Events can still be saved on this phone."))
         changed()
     }
 

@@ -66,9 +66,9 @@ class Prefs(context: Context) {
         }
         set(v) = sp.edit().putInt("theme", v).apply()
 
-    /** Calendar id to save to; -1 = automatic (first writable), -2 = this phone only. */
+    /** Calendar id to save to; default is local only. Automatic (-1) must be chosen explicitly. */
     var saveCalendarId: Long
-        get() = sp.getLong("save_cal", -1L)
+        get() = sp.getLong("save_cal", -2L)
         set(v) = sp.edit().putLong("save_cal", v).apply()
 
     /** Event ids this app created in the phone calendar (only those may be deleted here). */

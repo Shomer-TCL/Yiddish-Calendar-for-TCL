@@ -14,7 +14,7 @@ object Ui {
         "Today" to "היינט", "Go to date" to "גיי צו א דאטום", "Add event" to "הוסף געשעעניש", "About" to "וועגן",
         "Delete?" to "מחק?", "Where" to "וואו",
         "No events. Choose Menu → Add event." to "קיין געשעענישן. קלייב תפריט ← הוסף געשעעניש.",
-        "No events." to "קיין געשעענישן.", "Press Menu, then Add event." to "דריק תפריט, דערנאך הוסף געשעעניש.",
+        "No events." to "קיין געשעענישן.", "Some events could not be loaded." to "מ׳האט נישט געקענט לאדן טייל געשעענישן.", "Press Menu, then Add event." to "דריק תפריט, דערנאך הוסף געשעעניש.",
         "Saved" to "נשמר",
         "Saved on this phone only. No reminders." to "נשמר נאר אין טעלעפאן. אן דערמאנונגען.",
         "Saved, but the phone calendar could not set the reminder." to "נשמר, אבער אן דערמאנונג אינעם טעלעפאן לוח.",

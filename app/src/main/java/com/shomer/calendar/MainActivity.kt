@@ -87,14 +87,20 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.header).layoutParams.height = dp(36f)
         setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_add))
         today = luach.today()
-        selected = savedInstanceState?.getLong("sel")?.let { LocalDate.ofEpochDay(it) }
-            ?: intent?.getLongExtra(EXTRA_TEST_DATE, Long.MIN_VALUE)?.takeIf { it != Long.MIN_VALUE }?.let { LocalDate.ofEpochDay(it) }
-            ?: today
+        selected = savedInstanceState?.takeIf { it.containsKey("sel") }?.getLong("sel")?.let(::boundedInitialDate)
+            ?: if (BuildConfig.DEBUG) intent?.getLongExtra(EXTRA_TEST_DATE, Long.MIN_VALUE)?.let(::boundedInitialDate) ?: today else today
+
         cv.dayBinder = DayBinder()
         cv.itemAnimator = null // instant page changes (slow MT6739 CPU)
         setupCalendar()
         seenRevision = prefs.revision
     }
+
+    // MonthPages renders only about ten years on either side of today. Validate the epoch before
+    // converting it so neither restored state nor a debug fixture can reach unsupported dates.
+    private fun boundedInitialDate(epoch: Long): LocalDate? =
+        if (epoch in today.minusYears(11).toEpochDay()..today.plusYears(11).toEpochDay()) LocalDate.ofEpochDay(epoch)
+        else null
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -647,6 +653,7 @@ class MainActivity : BaseActivity() {
                 dp(6f).toFloat(),
             )
             v.tag = date.toEpochDay()
+            v.isSelected = isSelected
             v.selectedRing = isSelected && !ringGliding
             v.ringColor = p.focus
             val cell = CellText.of(luach, date, pages.hebrew)

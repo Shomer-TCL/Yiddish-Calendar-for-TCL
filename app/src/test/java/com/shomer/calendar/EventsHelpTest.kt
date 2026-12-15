@@ -62,6 +62,189 @@ class EventsHelpTest {
         assertEquals((0L..3).map { LocalDate.of(2027, 1, 30).plusDays(it) }, daysOf("Seminar"))  // crosses into February
     }
 
+    @Test fun deletingLocalEventReportsOnlyAnActualRemoval() {
+        val r = repo()
+        assertEquals(SaveResult.LOCAL, r.add("Trip", jan21, null, Repeat.NEVER, null))
+        val entry = r.eventsOn(jan21).single()
+        assertFalse(r.delete(entry.copy(deletable = false)))
+        assertEquals(entry, r.eventsOn(jan21).single())
+        assertTrue(r.delete(entry))
+        assertTrue(r.eventsOn(jan21).isEmpty())
+        assertFalse(r.delete(entry))
+    }
+
+    @Test fun queuedGpsCallbackCannotReplaceManuallySelectedPlace() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val activity = Robolectric.buildActivity(ZmanimSettingsActivity::class.java).setup().get()
+        val locationManager = activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        shadowOf(locationManager).setProviderEnabled(android.location.LocationManager.GPS_PROVIDER, true)
+        val type = ZmanimSettingsActivity::class.java
+        type.getDeclaredMethod("useGps").apply { isAccessible = true }.invoke(activity)
+        val field = type.getDeclaredField("gpsListener").apply { isAccessible = true }
+        val queued = field.get(activity) as android.location.LocationListener
+        type.getDeclaredMethod("setPlace", Place::class.java, Integer.TYPE).apply { isAccessible = true }
+            .invoke(activity, Zmanim.DEFAULT_IL, 0)
+        assertNull(field.get(activity))
+        queued.onLocationChanged(android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 42.0
+            longitude = -73.0
+        })
+        assertEquals(Zmanim.DEFAULT_IL, Prefs(ctx).zmPlace)
+        assertEquals(0, Prefs(ctx).zmSource)
+    }
+
+    @Test fun unsupportedRestoredAndDebugLaunchDatesFallBackToToday() {
+        val intent = Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, Long.MAX_VALUE)
+        val state = android.os.Bundle().apply { putLong("sel", Long.MIN_VALUE) }
+        val a = Robolectric.buildActivity(MainActivity::class.java, intent).create(state).start().resume().visible().get()
+        assertEquals(a.luach.today(), a.selectedDate)
+    }
+
+    @Test fun denyingCalendarPermissionExplainsLocalEventsStillWork() {
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        a.onRequestPermissionsResult(12, arrayOf(android.Manifest.permission.READ_CALENDAR),
+            intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED))
+        assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().contains(
+            "No calendar permission. Events can still be saved on this phone."))
+        assertEquals(SaveResult.LOCAL, repo().add("Trip", jan21, null, Repeat.NEVER, null))
+    }
+
+    @Test fun coordinateCorrectionKeepsLongitudeDialogAndAcceptedLatitude() {
+        val a = Robolectric.buildActivity(ZmanimSettingsActivity::class.java).setup().get()
+        ZmanimSettingsActivity::class.java.getDeclaredMethod("typeLat").apply { isAccessible = true }.invoke(a)
+        val latitude = dialog()
+        views(latitude.window!!.decorView).filterIsInstance<android.widget.EditText>().single().setText("40.5")
+        press(latitude::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        val longitude = dialog()
+        assertNotSame(latitude, longitude)
+        val input = views(longitude.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setText("-181")
+        press(longitude::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(longitude.isShowing)
+        assertEquals("-181", input.text.toString())
+        input.setText("-73.5")
+        press(longitude::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertFalse(longitude.isShowing)
+        press(dialog()::dispatchKeyEvent, KeyEvent.KEYCODE_1)
+        val prefs = Prefs(ctx)
+        assertEquals(1, prefs.zmSource)
+        assertEquals(40.5, prefs.zmPlace.lat, 0.0)
+        assertEquals(-73.5, prefs.zmPlace.lon, 0.0)
+    }
+
+    @Test fun eventDateCorrectionKeepsInvalidDraftOpen() {
+        val a = Robolectric.buildActivity(EditEventActivity::class.java,
+            Intent(ctx, EditEventActivity::class.java).putExtra(EditEventActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
+        EditEventActivity::class.java.getDeclaredMethod("typeDate").apply { isAccessible = true }.invoke(a)
+        val d = dialog()
+        val input = views(d.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setText("02302027")
+        press(d::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(d.isShowing)
+        assertEquals("02302027", input.text.toString())
+        input.setText("02282027")
+        press(d::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertFalse(d.isShowing)
+    }
+
+    @Test fun activityConsumedDirectionInterruptsPendingSettingsOkAtTop() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        idle()
+        val row = views(a.findViewById<View>(R.id.rows)).first {
+            it.isFocusable && it.isClickable && SettingsActivity.LANGUAGE_LABEL in texts(it)
+        }
+        assertTrue(row.requestFocus())
+        assertTrue(row.isFocused)
+        assertSame(row, a.window.decorView.findFocus())
+        // Robolectric's Activity shadow tracks currentFocus separately from the real view tree.
+        shadowOf(a).setCurrentFocus(row)
+        assertSame(row, a.currentFocus)
+        val before = ShadowDialog.getLatestDialog()
+        val t = SystemClock.uptimeMillis()
+        val ok = KeyEvent.KEYCODE_DPAD_CENTER
+        a.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, ok, 0))
+        val up = KeyEvent.KEYCODE_DPAD_UP
+        val directionTime = SystemClock.uptimeMillis()
+        assertTrue(a.dispatchKeyEvent(KeyEvent(directionTime, directionTime, KeyEvent.ACTION_DOWN, up, 0)))
+        assertTrue(a.dispatchKeyEvent(KeyEvent(directionTime, directionTime, KeyEvent.ACTION_UP, up, 0)))
+        idle()
+        assertTrue(row.isFocused)
+        assertSame(row, a.window.decorView.findFocus())
+        a.dispatchKeyEvent(KeyEvent(t, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, ok, 0))
+        idle()
+        assertSame(before, ShadowDialog.getLatestDialog())
+        press(a::dispatchKeyEvent, ok)
+        assertNotSame(before, ShadowDialog.getLatestDialog())
+        assertTrue(dialog().isShowing)
+    }
+
+    @Test fun settingToggleExposesCheckedStateOnTheActionableRow() {
+        val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        var enabled = false
+        val row = SettingRow(a, "Option", SettingRow.Kind.TOGGLE, { "" }, { enabled }, onOk = { enabled = !enabled })
+        assertTrue(row.view.createAccessibilityNodeInfo().isCheckable)
+        assertFalse(row.view.createAccessibilityNodeInfo().isChecked)
+        assertTrue(row.view.performClick())
+        assertTrue(row.view.createAccessibilityNodeInfo().isChecked)
+    }
+
+    @Test fun calendarPermissionAloneDoesNotOptIntoWritingAndOddInsertIdDoesNotDuplicate() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        shadowOf(app).grantPermissions(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
+        var inserts = 0
+        var throwOnInstances = false
+        val provider = object : android.content.ContentProvider() {
+            override fun onCreate() = true
+            override fun getType(uri: android.net.Uri): String? = null
+            override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?,
+                selectionArgs: Array<out String>?, sortOrder: String?): android.database.Cursor? {
+                if (uri != android.provider.CalendarContract.Calendars.CONTENT_URI) {
+                    if (throwOnInstances) throw IllegalStateException("Synthetic provider unavailable")
+                    return null
+                }
+                return android.database.MatrixCursor(requireNotNull(projection).toList().toTypedArray()).apply {
+                    addRow(arrayOf<Any>(12L, "Synthetic", "synthetic", "LOCAL"))
+                }
+            }
+            override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri {
+                assertEquals(android.provider.CalendarContract.Events.CONTENT_URI, uri)
+                inserts++
+                return uri.buildUpon().appendPath("unavailable").build()
+            }
+            override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+            override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?,
+                selectionArgs: Array<out String>?) = 0
+        }
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(android.provider.CalendarContract.AUTHORITY, provider)
+        val r = repo()
+        assertTrue(r.hasCalendarPermission())
+        assertEquals(SaveResult.LOCAL, r.add("Local entry", jan21, null, Repeat.NEVER, null))
+        assertEquals(0, inserts)
+        val prefs = Prefs(ctx)
+        prefs.saveCalendarId = -1L
+        assertEquals(SaveResult.PHONE_WITHOUT_REMINDER, r.add("Provider entry", jan21, null, Repeat.NEVER, 5))
+        assertEquals(1, inserts)
+        assertEquals("Local entry", r.eventsOn(jan21).single().title)
+        assertTrue(prefs.ownEventIds.isEmpty())
+        // The synthetic provider answers Calendars but returns no cursor for Instances.
+        // Keep the local data rather than replacing it with either an empty list or a failure.
+        val read = r.readDay(jan21)
+        assertTrue(read.sourceUnavailable)
+        assertEquals("Local entry", read.events.single().title)
+        val day = Robolectric.buildActivity(DayActivity::class.java,
+            Intent(ctx, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
+        assertTrue(texts(day.window.decorView).contains("Some events could not be loaded."))
+        assertTrue(texts(day.window.decorView).contains("Local entry"))
+        throwOnInstances = true
+        assertTrue(r.readDay(jan21).sourceUnavailable)
+        assertEquals("Local entry", r.readDay(jan21).events.single().title)
+        shadowOf(app).denyPermissions(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
+        assertFalse(r.readDay(jan21).sourceUnavailable)
+        assertEquals("Local entry", r.readDay(jan21).events.single().title)
+    }
+
     @Test fun oldOneDayEventsStillWork() {
         val r = repo()
         r.add("Old style", jan21, null, Repeat.NEVER, null)            // default days = 1 (old call)

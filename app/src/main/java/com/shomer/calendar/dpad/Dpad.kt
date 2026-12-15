@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.ScrollView
+import com.shomer.calendar.R
 import com.shomer.calendar.SoftKeys
 
 /**
@@ -81,12 +82,28 @@ object Dpad {
         return cur
     }
 
+    /** Activities that consume directions before Android dispatches to the child still cancel a row OK. */
+    internal fun interruptForDirection(focused: View?, event: KeyEvent) {
+        if (event.action != KeyEvent.ACTION_DOWN ||
+            event.keyCode !in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return
+        var row = focused
+        while (row != null) {
+            val press = row.getTag(R.id.row_press_state) as? RowPress
+            if (press != null) {
+                press.clear()
+                return
+            }
+            row = row.parent as? View
+        }
+    }
+
     /**
      * OK acts on the same uninterrupted press that began on this row. Hardware repeats may
      * invoke [onHold] once; a hold never also clicks. Preserve the row's visual focus listener.
      */
     fun installOkPress(view: View, onClick: () -> Unit, onHold: (() -> Unit)? = null) {
         val press = RowPress()
+        view.setTag(R.id.row_press_state, press)
         val originalFocus = view.onFocusChangeListener
         view.setOnFocusChangeListener { v, hasFocus ->
             if (!hasFocus) press.clear()

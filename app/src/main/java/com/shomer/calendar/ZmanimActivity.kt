@@ -160,6 +160,7 @@ class ZmanimActivity : BaseActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {

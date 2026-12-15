@@ -80,22 +80,33 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
 
     // ---------- Reading ----------
 
-    fun eventsOn(date: LocalDate): List<Ev> =
-        eventsBetween(date, date)[date].orEmpty().sortedWith(compareBy({ !it.allDay }, { it.startMillis }))
+    internal data class DayRead(val events: List<Ev>, val sourceUnavailable: Boolean)
+    private data class RangeRead(val byDay: Map<LocalDate, List<Ev>>, val sourceUnavailable: Boolean)
+
+    fun eventsOn(date: LocalDate): List<Ev> = readDay(date).events
+
+    internal fun readDay(date: LocalDate): DayRead {
+        val read = readRange(date, date)
+        return DayRead(read.byDay[date].orEmpty().sortedWith(compareBy({ !it.allDay }, { it.startMillis })), read.sourceUnavailable)
+    }
 
     /** Map of day -> events for [from]..[to] inclusive (used for the dots in the grid). */
-    fun eventsBetween(from: LocalDate, to: LocalDate): Map<LocalDate, List<Ev>> {
-        val begin = from.atStartOfDay(zone).toInstant().toEpochMilli()
-        val end = to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    fun eventsBetween(from: LocalDate, to: LocalDate): Map<LocalDate, List<Ev>> = readRange(from, to).byDay
+
+    private fun readRange(from: LocalDate, to: LocalDate): RangeRead {
+        val zone = zone
+        val begin = from.atStartOfDay(zone).toInstant().toEpochMilli() - 86_400_000L
+        val end = to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + 86_400_000L
         // All-day timestamps are UTC, timed events are local: widen query then filter by civil day.
-        val all = providerInstances(begin - 86_400_000L, end + 86_400_000L) + db.instances(begin - 86_400_000L, end + 86_400_000L)
+        val phone = runCatching { providerInstances(begin, end) }
+        val local = runCatching { db.instances(begin, end) }
         val map = HashMap<LocalDate, MutableList<Ev>>()
-        for (e in all) {
+        for (e in phone.getOrDefault(emptyList()) + local.getOrDefault(emptyList())) {
             for (d in EventDates.daysTouched(e.startMillis, e.endMillis, e.allDay, from, to, zone)) {
                 map.getOrPut(d) { mutableListOf() } += e
             }
         }
-        return map
+        return RangeRead(map, phone.isFailure || local.isFailure)
     }
 
     private fun providerInstances(begin: Long, end: Long): List<Ev> {
@@ -111,15 +122,14 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
             CalendarContract.Instances.DESCRIPTION,
         )
-        runCatching {
-            context.contentResolver.query(uri, proj, "${CalendarContract.Instances.VISIBLE} = 1", null, null)?.use { c ->
-                while (c.moveToNext()) {
-                    val id = c.getLong(0)
-                    out += Ev(
-                        id, c.getString(1) ?: "(no title)", c.getLong(2), c.getLong(3), c.getInt(4) == 1,
-                        c.getString(5) ?: "", c.getString(6) ?: "", local = false, deletable = id.toString() in own,
-                    )
-                }
+        val cursor = checkNotNull(context.contentResolver.query(uri, proj, "${CalendarContract.Instances.VISIBLE} = 1", null, null))
+        cursor.use { c ->
+            while (c.moveToNext()) {
+                val id = c.getLong(0)
+                out += Ev(
+                    id, c.getString(1) ?: "(no title)", c.getLong(2), c.getLong(3), c.getInt(4) == 1,
+                    c.getString(5) ?: "", c.getString(6) ?: "", local = false, deletable = id.toString() in own,
+                )
             }
         }
         return out
@@ -171,7 +181,10 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             db.insert(title, start, end, allDay, repeat.rrule)
             return SaveResult.LOCAL
         }
-        val id = ContentUris.parseId(uri)
+        // The successful insert has already written the event. If the provider does not return
+        // a usable row ID, don't retry locally or report the save as failed.
+        val id = runCatching { ContentUris.parseId(uri) }.getOrNull()?.takeIf { it >= 0 }
+            ?: return if (reminderMinutes != null) SaveResult.PHONE_WITHOUT_REMINDER else SaveResult.PHONE
         prefs.ownEventIds = prefs.ownEventIds + id.toString()
         if (reminderMinutes != null) {
             val reminderUri = runCatching {
@@ -187,11 +200,14 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
     }
 
     /** Deletes the whole event (all repeats). Only for events this app created. */
-    fun delete(e: Ev) {
-        if (!e.deletable) return
-        if (e.local) { db.delete(e.id); return }
-        context.contentResolver.delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, e.id), null, null)
-        prefs.ownEventIds = prefs.ownEventIds - e.id.toString()
+    fun delete(e: Ev): Boolean {
+        if (!e.deletable) return false
+        if (e.local) return db.delete(e.id)
+        val id = e.id.toString()
+        if (!hasCalendarPermission() || id !in prefs.ownEventIds) return false
+        val removed = context.contentResolver.delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, e.id), null, null) > 0
+        if (removed) prefs.ownEventIds = prefs.ownEventIds - id
+        return removed
     }
 
     // ---------- Local fallback store ----------
@@ -213,7 +229,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             })
         }
 
-        fun delete(id: Long) { writableDatabase.delete("events", "_id = ?", arrayOf(id.toString())) }
+        fun delete(id: Long): Boolean = writableDatabase.delete("events", "_id = ?", arrayOf(id.toString())) > 0
 
         /** Expands simple repeats (FREQ=DAILY/WEEKLY/MONTHLY/YEARLY) into occurrences in [begin, end). */
         fun instances(begin: Long, end: Long): List<Ev> {

@@ -147,6 +147,16 @@ class SettingRow(
             paint()
             onFocus?.invoke(has)
         }
+        if (kind == Kind.TOGGLE) {
+            view.accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = "android.widget.Switch"
+                    info.isCheckable = true
+                    info.isChecked = isOn()
+                }
+            }
+        }
         view.setOnClickListener { onOk(); refresh() }
         Dpad.installOkPress(view, onClick = { onOk(); refresh() })
         refresh()
@@ -169,7 +179,6 @@ class SettingRow(
         if (kind == Kind.TOGGLE) {
             val on = isOn()
             switchView.background = switchDrawable(on)
-            switchView.contentDescription = act.tr(if (on) "ON" else "OFF")
         }
     }
 

@@ -153,6 +153,7 @@ class ZmanimSettingsActivity : BaseActivity() {
     }
 
     private fun setPlace(p: Place, source: Int) {
+        stopGps()
         prefs.zmPlace = p
         prefs.zmSource = source
         changed()
@@ -163,19 +164,20 @@ class ZmanimSettingsActivity : BaseActivity() {
         val cur = prefs.zmPlace
         KeyDialog(this).title("Latitude").line("* = .   # = −", "")
             .decimalInput("40.6334", if (prefs.zmSource == 1) cur.lat.toString() else "") { s ->
-                val lat = s.toDoubleOrNull()
-                if (lat == null || lat < -90 || lat > 90) toast(tr("Latitude: -90 to 90")) else typeLon(lat)
-            }.show()
+                coordinateValue(s, 90.0)?.let(::typeLon)
+            }.validateInput { s -> if (coordinateValue(s, 90.0) == null) tr("Latitude: -90 to 90") else null }.show()
     }
 
     private fun typeLon(lat: Double) {
         val cur = prefs.zmPlace
         KeyDialog(this).title("Longitude").line("* = .   # = −", tr("West is minus"))
             .decimalInput("-73.9968", if (prefs.zmSource == 1) cur.lon.toString() else "") { s ->
-                val lon = s.toDoubleOrNull()
-                if (lon == null || lon < -180 || lon > 180) toast(tr("Longitude: -180 to 180")) else pickZone(lat, lon)
-            }.show()
+                coordinateValue(s, 180.0)?.let { pickZone(lat, it) }
+            }.validateInput { s -> if (coordinateValue(s, 180.0) == null) tr("Longitude: -180 to 180") else null }.show()
     }
+
+    private fun coordinateValue(input: String, limit: Double): Double? =
+        input.toDoubleOrNull()?.takeIf { it.isFinite() && it in -limit..limit }
 
     private fun pickZone(lat: Double, lon: Double) {
         val phone = ZoneId.systemDefault().id
@@ -198,6 +200,7 @@ class ZmanimSettingsActivity : BaseActivity() {
             androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOC)
             return
         }
+        stopGps()
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val providers = runCatching { lm.getProviders(true) }.getOrDefault(emptyList())
         val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
@@ -211,9 +214,12 @@ class ZmanimSettingsActivity : BaseActivity() {
             if (last != null) gotFix(last) else toast(tr("Location is off. Turn it on, or choose a city."), long = true)
             return
         }
-        stopGps()
         val l = object : LocationListener {
-            override fun onLocationChanged(location: Location) { stopGps(); gotFix(location) }
+            override fun onLocationChanged(location: Location) {
+                if (gpsListener !== this) return
+                stopGps()
+                gotFix(location)
+            }
             @Deprecated("old API") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
             override fun onProviderEnabled(p: String) {}
             override fun onProviderDisabled(p: String) {}
@@ -261,6 +267,7 @@ class ZmanimSettingsActivity : BaseActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) {

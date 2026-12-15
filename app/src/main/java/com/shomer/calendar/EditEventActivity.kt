@@ -156,7 +156,8 @@ class EditEventActivity : BaseActivity() {
 
     private fun typeDate() {
         KeyDialog(this).title("Date")
-            .numberInput("MMDDYYYY") { s -> parseDate(s)?.let { date = it; refreshRows() } ?: toast("Not a date") }
+            .numberInput("MMDDYYYY") { s -> parseDate(s)?.let { date = it; refreshRows() } }
+            .validateInput { s -> if (parseDate(s) == null) "Not a date" else null }
             .preview { s -> parseDate(s)?.let { dateLabel(it) } ?: if (s.isBlank()) "Type month, day, year (MMDDYYYY)" else "…" }
             .show()
     }

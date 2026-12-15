@@ -161,7 +161,9 @@ class Release025Test {
         assertTrue(Prefs(ctx).hebrewMonths)
         assertEquals(hebHeader, m.findViewById<TextView>(R.id.headerTitle).text.toString())
         val s2 = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        assertEquals("ON", monthsRow(s2).getChildAt(1).contentDescription)
+        val months = monthsRow(s2).createAccessibilityNodeInfo()
+        assertTrue(months.isCheckable)
+        assertTrue(months.isChecked)
     }
 
     @Test fun settingsHasNoNewKeypadShortcuts() {

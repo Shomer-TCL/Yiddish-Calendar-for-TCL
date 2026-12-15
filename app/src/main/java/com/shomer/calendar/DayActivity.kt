@@ -90,17 +90,19 @@ class DayActivity : BaseActivity() {
         content.addView(label(tr(getString(R.string.events))))
         eventRows.clear()
         eventIndex = 0
-        val list = runCatching { events.eventsOn(date) }.getOrDefault(emptyList())
+        val read = runCatching { events.readDay(date) }.getOrElse { EventRepository.DayRead(emptyList(), true) }
+        val list = read.events
         // Zmanim: shown like the first event of the day; OK opens the full list (Settings → Zmanim).
         if (prefs.zmShow) zmanimRow()?.let { it.tag = "zmanim"; eventRows += it; content.addView(it) }
-        if (list.isEmpty()) {
+        if (read.sourceUnavailable || list.isEmpty()) {
             content.addView(AppCompatTextView(this).apply {
-                text = tr("No events."); textSize = 13f; setTextColor(p.sub)
+                text = tr(if (read.sourceUnavailable) "Some events could not be loaded." else "No events."); textSize = 13f; setTextColor(p.sub)
                 setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
                 isFocusable = false
                 applyBidi()
             })
-        } else {
+        }
+        if (list.isNotEmpty()) {
             for (e in list) {
                 val row = eventRow(e)
                 row.tag = Triple(e.local, e.id, e.startMillis)
@@ -229,7 +231,7 @@ class DayActivity : BaseActivity() {
         KeyDialog(this).title("Delete?").line(e.title).line("Repeating events are deleted completely.")
             .center(getString(R.string.sk_delete)) {
                 runCatching { events.delete(e) }
-                    .onSuccess { toast("Deleted") }
+                    .onSuccess { toast(if (it) "Deleted" else "Could not delete") }
                     .onFailure { toast("Could not delete") }
                 render()
             }.show()
@@ -247,6 +249,7 @@ class DayActivity : BaseActivity() {
         startActivity(Intent(this, EditEventActivity::class.java).putExtra(EditEventActivity.EXTRA_DATE, date.toEpochDay()))
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         // Left/Right = previous/next day (same screen, no need to go back to the grid).
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
