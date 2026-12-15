@@ -57,19 +57,24 @@ object Dpad {
             if (scroll.canScrollVertically(if (down) 1 else -1)) scroll.smoothScrollBy(0, if (down) stepPx(scroll) else -stepPx(scroll))
             return index
         }
-        val cur = index.coerceIn(0, rows.lastIndex)
-        val next = cur + if (down) 1 else -1
+        val focused = rows.indexOfFirst { it.hasFocus() }
+        val cur = if (focused >= 0) focused else index.coerceIn(0, rows.lastIndex)
+        val direction = if (down) 1 else -1
+        var next = cur + direction
+        while (next in rows.indices && (!rows[next].isFocusable || rows[next].visibility != View.VISIBLE)) {
+            next += direction
+        }
         val step = stepPx(scroll)
         val visTop = scroll.scrollY
         val visBot = visTop + scroll.height - scroll.paddingTop - scroll.paddingBottom
         if (next in rows.indices) {
             val row = rows[next]
             // Not laid out yet (or a test without layout): just move, as before.
-            if (scroll.height == 0 || row.height == 0) { row.requestFocus(); return next }
+            if (scroll.height == 0 || row.height == 0) return if (row.requestFocus()) next else cur
             val top = topIn(scroll, row)
             val bottom = top + row.height
             val near = if (down) bottom <= visBot + step else top >= visTop - step
-            if (near) { row.requestFocus(); return next }
+            if (near && row.requestFocus()) return next
         }
         // Next row is far off (or there is none): scroll one step, clamped by the ScrollView itself.
         if (scroll.canScrollVertically(if (down) 1 else -1)) scroll.smoothScrollBy(0, if (down) step else -step)
