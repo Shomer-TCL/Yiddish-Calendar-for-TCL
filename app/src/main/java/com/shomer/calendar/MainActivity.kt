@@ -326,6 +326,7 @@ class MainActivity : BaseActivity() {
         val code = event.keyCode
         if (isGridKey(code)) {
             if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.isCanceled) return true
                 if (SoftKeys.isCenter(code) && event.repeatCount == 0) flashSoftKey(R.id.skCenter)
                 handleGridKey(code, event.repeatCount)
             } else if (event.action == KeyEvent.ACTION_UP) {
