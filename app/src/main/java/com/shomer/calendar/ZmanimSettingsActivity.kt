@@ -32,6 +32,7 @@ class ZmanimSettingsActivity : BaseActivity() {
     private var focusIndex = 0
     private val handler = Handler(Looper.getMainLooper())
     private var gpsListener: LocationListener? = null
+    private var gpsTimeout: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,9 +89,9 @@ class ZmanimSettingsActivity : BaseActivity() {
         outState.putInt("focus", focusIndex)
     }
 
-    override fun onDestroy() {
+    override fun onStop() {
         stopGps()
-        super.onDestroy()
+        super.onStop()
     }
 
     // ---- rows (same look and keys as SettingsActivity) ----
@@ -135,6 +136,7 @@ class ZmanimSettingsActivity : BaseActivity() {
     private fun pickSource() {
         KeyDialog(this).title("Place")
             .choices(listOf("City list", "Type coordinates", "GPS"), prefs.zmSource) { i ->
+                if (i != 2) stopGps()
                 when (i) { 0 -> pickRegion(); 1 -> typeLat(); else -> useGps() }
             }.show()
     }
@@ -232,15 +234,19 @@ class ZmanimSettingsActivity : BaseActivity() {
         @Suppress("DEPRECATION")
         runCatching { lm.requestSingleUpdate(provider, l, Looper.getMainLooper()) }
             .onFailure { stopGps(); toast(tr("GPS did not work. Choose a city or type coordinates."), long = true); return }
-        handler.postDelayed({
+        val timeout = Runnable {
             if (gpsListener === l) {
                 stopGps()
                 toast(tr("No GPS fix. Choose a city or type coordinates."), long = true)
             }
-        }, 120_000L)
+        }
+        gpsTimeout = timeout
+        handler.postDelayed(timeout, 120_000L)
     }
 
     private fun stopGps() {
+        gpsTimeout?.let { handler.removeCallbacks(it) }
+        gpsTimeout = null
         val l = gpsListener ?: return
         gpsListener = null
         runCatching { (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(l) }
