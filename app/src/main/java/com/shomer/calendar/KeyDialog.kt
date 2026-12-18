@@ -276,18 +276,23 @@ class KeyDialog(private val act: BaseActivity) :
         shownAt = android.os.SystemClock.uptimeMillis()
     }
 
-    /** Keys whose DOWN reached this dialog. An UP without its DOWN (e.g. the OK press that opened the dialog) is ignored. */
-    private val downs = mutableSetOf<Int>()
+    /** Keys whose DOWN reached this dialog, with whether that DOWN was canceled. */
+    private val downs = mutableMapOf<Int, Boolean>()
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downs += code
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) downs[code] = event.isCanceled
+            if (event.isCanceled) return true
+        }
         // Act on UP. Accept an UP without its DOWN only if the press began after the dialog appeared
         // (phones that hide soft-key DOWNs); the UP of the press that OPENED the dialog is ignored.
         val released = event.action == KeyEvent.ACTION_UP
-        val matchedDown = released && downs.remove(code)
+        val matchedDown = if (released) downs.remove(code) else null
+        // Do not reinterpret the UP after our canceled DOWN as a missing-DOWN press.
+        if (matchedDown == true) return true
         val up = released && !event.isCanceled &&
-            (matchedDown || (shownAt > 0 && (event.downTime <= 0 || event.downTime > shownAt)))
+            (matchedDown != null || (shownAt > 0 && (event.downTime <= 0 || event.downTime > shownAt)))
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             val bar = findViewById<View>(R.id.softBar)
             val label = when {
