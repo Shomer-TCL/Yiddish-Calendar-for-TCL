@@ -239,15 +239,15 @@ class KeyDialog(private val act: BaseActivity) :
 
     /** Fade and shrink the card, then close. [after] runs once the dialog is gone (next pop-up, a new screen). */
     fun dismissThen(after: () -> Unit = {}) {
-        if (!isShowing) { after(); return }
-        if (closing) return
+        // Stale row/input callbacks must not act after this showing has already closed.
+        if (closing || !isShowing) return
+        closing = true
         val card = findViewById<View>(R.id.card)
         if (card == null || !Motion.enabled(act)) {
             super.dismiss()
             after()
             return
         }
-        closing = true
         card.animate().cancel()
         if (anchorLeft) {
             card.pivotX = 0f
