@@ -20,18 +20,25 @@ import java.time.LocalDate
  * Left soft = Menu (Zmanim settings, Today), right soft = Back.
  */
 class ZmanimActivity : BaseActivity() {
-    companion object { const val EXTRA_DATE = "date" }
+    companion object {
+        const val EXTRA_DATE = "date"
+        private const val STATE_FOCUS_ID = "zmanim.focus.id"
+        private const val STATE_FOCUS_INDEX = "zmanim.focus.index"
+    }
 
     private lateinit var date: LocalDate
     private lateinit var scroll: ScrollView
     private lateinit var rows: LinearLayout
     private val focusRows = mutableListOf<View>()
     private var index = 0
+    private var restoredFocusId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
         date = LocalDate.ofEpochDay(savedInstanceState?.getLong(EXTRA_DATE) ?: intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay()))
+        index = savedInstanceState?.getInt(STATE_FOCUS_INDEX)?.coerceAtLeast(0) ?: 0
+        restoredFocusId = savedInstanceState?.getString(STATE_FOCUS_ID)
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
         rows = findViewById(R.id.rows)
@@ -40,6 +47,9 @@ class ZmanimActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putLong(EXTRA_DATE, date.toEpochDay())
+        outState.putInt(STATE_FOCUS_INDEX, index)
+        val focused = focusRows.firstOrNull { it.isFocused } ?: focusRows.getOrNull(index)
+        outState.putString(STATE_FOCUS_ID, focused?.tag as? String ?: restoredFocusId)
     }
 
     override fun onResume() {
@@ -50,7 +60,10 @@ class ZmanimActivity : BaseActivity() {
     private val heUi get() = prefs.hebrewText >= 2
 
     private fun render(keepFocusedTime: Boolean = true) {
-        val wanted = if (keepFocusedTime) focusRows.firstOrNull { it.isFocused }?.tag else null
+        val wanted = if (keepFocusedTime) {
+            focusRows.firstOrNull { it.isFocused }?.tag ?: restoredFocusId
+        } else null
+        restoredFocusId = null
         val keep = index
         rows.removeAllViews()
         focusRows.clear()
