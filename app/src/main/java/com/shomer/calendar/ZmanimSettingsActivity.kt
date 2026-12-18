@@ -279,7 +279,7 @@ class ZmanimSettingsActivity : BaseActivity() {
         Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled) {
                 // One row per press; a section's text is never skipped, the page stops at both ends.
                 focusIndex = Dpad.stepRows(scroll, rowList.map { it.view }, focusIndex, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }

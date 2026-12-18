@@ -273,7 +273,7 @@ class DayActivity : BaseActivity() {
         val code = event.keyCode
         // Left/Right = previous/next day (same screen, no need to go back to the grid).
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0) {
                 val forward = if (prefs.rtlGrid) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
                 date = date.plusDays(if (code == forward) 1 else -1)
                 scroll.scrollTo(0, 0)
@@ -282,7 +282,7 @@ class DayActivity : BaseActivity() {
             return true
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled) {
                 // One row per press; the day's text above the first row (and below the last) can still be scrolled to.
                 eventIndex = Dpad.stepRows(scroll, eventRows, eventIndex, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }

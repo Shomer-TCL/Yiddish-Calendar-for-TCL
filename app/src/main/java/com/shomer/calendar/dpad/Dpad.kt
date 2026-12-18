@@ -30,7 +30,7 @@ object Dpad {
             KeyEvent.KEYCODE_DPAD_UP -> false
             else -> return false
         }
-        if (event.action == KeyEvent.ACTION_DOWN && scroll.canScrollVertically(if (down) 1 else -1)) {
+        if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && scroll.canScrollVertically(if (down) 1 else -1)) {
             scroll.smoothScrollBy(0, if (down) stepPx(scroll) else -stepPx(scroll))
         }
         return true

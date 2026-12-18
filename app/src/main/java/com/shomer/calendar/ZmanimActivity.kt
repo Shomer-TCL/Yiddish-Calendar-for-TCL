@@ -176,7 +176,7 @@ class ZmanimActivity : BaseActivity() {
         Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0) {
                 val forward = if (prefs.rtlGrid) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
                 date = date.plusDays(if (code == forward) 1 else -1)
                 render()
@@ -184,11 +184,11 @@ class ZmanimActivity : BaseActivity() {
             return true
         }
         if (code == KeyEvent.KEYCODE_0) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) { date = luach.today(); index = 0; render(keepFocusedTime = false) }
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0) { date = luach.today(); index = 0; render(keepFocusedTime = false) }
             return true
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled) {
                 // One row per press; at the top, Up still scrolls back to the place details above the first row.
                 index = Dpad.stepRows(scroll, focusRows, index, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }
