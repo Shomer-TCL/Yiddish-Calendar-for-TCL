@@ -103,6 +103,11 @@ class EditEventActivity : BaseActivity() {
         val focusIndex = savedInstanceState?.getInt("focusRow", -1) ?: -1
         val target = pickRows.getOrNull(focusIndex)?.view ?: title
         if (!target.requestFocus() && target !== title) title.requestFocus()
+        val titleSelectionStart = savedInstanceState?.getInt("titleSelectionStart", -1) ?: -1
+        val titleSelectionEnd = savedInstanceState?.getInt("titleSelectionEnd", -1) ?: -1
+        if (titleSelectionStart in 0..title.length() && titleSelectionEnd in 0..title.length()) {
+            title.setSelection(titleSelectionStart, titleSelectionEnd)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -113,6 +118,8 @@ class EditEventActivity : BaseActivity() {
         outState.putInt("reminder", reminder ?: -1)
         outState.putInt("days", days)
         outState.putString("title", title.text.toString())
+        outState.putInt("titleSelectionStart", title.selectionStart)
+        outState.putInt("titleSelectionEnd", title.selectionEnd)
         outState.putInt("focusRow", pickRows.indexOfFirst { it.view.hasFocus() })
     }
 
