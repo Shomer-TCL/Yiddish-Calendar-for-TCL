@@ -480,9 +480,8 @@ class MainActivity : BaseActivity() {
                     }
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                         if (mode == 0) {
-                            // A tap: we may have stopped a settle, so snap to a whole month after the click.
-                            touching = false
-                            rv.post { if (!touching) alignIfNeeded() }
+                            // A tap or canceled undecided gesture can interrupt an in-flight snap.
+                            finishIgnoredSwipe(rv)
                         }
                     }
                 }
@@ -502,19 +501,28 @@ class MainActivity : BaseActivity() {
                             tracker?.computeCurrentVelocity(1000)
                             touching = false
                             settleMonthPage(tracker?.yVelocity ?: 0f, minFling)
+                            recycleTracker()
                         } else {
-                            touching = false
+                            finishIgnoredSwipe(rv)
                         }
-                        recycleTracker()
                         mode = 0
                     }
                     android.view.MotionEvent.ACTION_CANCEL -> {
-                        touching = false
-                        if (mode == 1) settleMonthPage(0f, minFling)
-                        recycleTracker()
+                        if (mode == 1) {
+                            touching = false
+                            settleMonthPage(0f, minFling)
+                            recycleTracker()
+                        } else {
+                            finishIgnoredSwipe(rv)
+                        }
                         mode = 0
                     }
                 }
+            }
+            private fun finishIgnoredSwipe(rv: RecyclerView) {
+                touching = false
+                recycleTracker()
+                rv.post { if (!touching && rv.isAttachedToWindow) alignIfNeeded() }
             }
             private fun recycleTracker() { tracker?.recycle(); tracker = null }
         })
