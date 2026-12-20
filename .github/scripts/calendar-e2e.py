@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Exercise the built Android APK on a disposable emulator."""
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], text=True, timeout=45).strip()
+
+
+def eventually(description, get, expected, seconds=30):
+    last = None
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            last = get()
+            if expected(last):
+                return last
+        except (subprocess.CalledProcessError, ET.ParseError):
+            pass
+        time.sleep(0.25)
+    raise AssertionError(f"Did not observe {description}")
+
+
+def key(code):
+    adb("shell", "input", "keyevent", code)
+
+
+def tree():
+    adb("shell", "uiautomator", "dump", "/sdcard/shomer-e2e.xml")
+    return list(ET.fromstring(adb("shell", "cat", "/sdcard/shomer-e2e.xml")).iter("node"))
+
+
+def has_text(nodes, text):
+    return any(n.get("text") == text or n.get("content-desc") == text for n in nodes)
+
+
+def wait_text(text):
+    return eventually(text, tree, lambda nodes: has_text(nodes, text))
+
+
+def active(component):
+    return eventually(
+        component,
+        lambda: adb("shell", "dumpsys", "activity", "activities"),
+        lambda state: any(component in line and "ResumedActivity" in line for line in state.splitlines()),
+    )
+
+
+def install(apk_root, package):
+    apks = list(Path(apk_root).glob("*.apk"))
+    if len(apks) != 1:
+        raise AssertionError(f"Expected one emulator APK, found {apks}")
+    assert "Success" in adb("install", "-t", str(apks[0]))
+    assert "Success" in adb("shell", "pm", "clear", package)
+    adb("shell", "wm", "dismiss-keyguard")
+    adb("shell", "wm", "size", "240x320")
+    adb("shell", "wm", "density", "160")
+
+
+
+PACKAGE = "com.shomer.calendar"
+ENTRY = PACKAGE + "/.MainActivity"
+FIXTURE = "CI local event"
+
+
+def current_date(nodes):
+    for node in nodes:
+        if node.get("resource-id", "").endswith(":id/statusTitle"):
+            return node.get("text")
+    return None
+
+
+def launch():
+    output = adb("shell", "am", "start", "-W", "-n", ENTRY)
+    assert "Status: ok" in output, output
+    active(ENTRY)
+
+
+def verify_no_private_data_grants():
+    report = adb("shell", "dumpsys", "package", PACKAGE)
+    for permission in ("READ_CALENDAR", "WRITE_CALENDAR", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        assert f"android.permission.{permission}: granted=true" not in report, permission
+
+
+def main():
+    install("app/build/outputs/apk/debug", PACKAGE)
+    launch()
+    verify_no_private_data_grants()
+    initial = current_date(eventually("selected date", tree, current_date))
+    key("KEYCODE_DPAD_DOWN")
+    eventually("date changes with D-pad", tree, lambda nodes: current_date(nodes) not in (None, initial))
+    key("KEYCODE_DPAD_UP")
+    eventually("D-pad returns to the first date", tree, lambda nodes: current_date(nodes) == initial)
+
+    key("KEYCODE_SOFT_RIGHT")
+    active(PACKAGE + "/.EditEventActivity")
+    eventually(
+        "event title field", tree,
+        lambda nodes: any(n.get("class") == "android.widget.EditText" and n.get("focused") == "true" for n in nodes),
+    )
+    adb("shell", "input", "text", FIXTURE.replace(" ", "%s"))
+    wait_text(FIXTURE)
+    key("KEYCODE_SOFT_LEFT")
+    active(ENTRY)
+    key("KEYCODE_5")
+    active(PACKAGE + "/.DayActivity")
+    wait_text(FIXTURE)
+    key("KEYCODE_BACK")
+    active(ENTRY)
+
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    eventually("same date after restart", tree, lambda nodes: current_date(nodes) == initial)
+    key("KEYCODE_5")
+    active(PACKAGE + "/.DayActivity")
+    wait_text(FIXTURE)
+    verify_no_private_data_grants()
+    print("Calendar Android 11 date navigation and synthetic local event persistence passed")
+
+
+if __name__ == "__main__":
+    main()

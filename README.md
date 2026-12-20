@@ -59,6 +59,14 @@ Settings opens on Language · שפראך. That row is always labeled in English 
 
 Hebrew dates, Hebrew month names, parsha names, and the short holiday labels stay in Hebrew letters in every language. Gregorian dates stay in English.
 
+## ROM requirements
+
+- Install the ordinary `com.shomer.calendar` APK. It needs no platform signing, privileged-app placement, privapp-permissions XML, or Android default-app role. Keep the same release signer for in-place updates.
+- Local events and manual locations work offline without Android calendar or location grants. Phone-calendar save/delete and provider reminders require a working Android CalendarProvider, an editable calendar and the applicable read/write grants. Keep provider support even if the stock Calendar UI is not visible. The Calendar app asks only when a calendar integration is used; do not pre-grant those permissions for local-only use.
+- The in-app Delete action follows the selected calendar's edit access after confirmation; read-only calendars stay protected. A synced provider can propagate deletes. Local-only events have no reminder service.
+- GPS is optional. Preserve normal Android location access only for users who choose it. Bundled cities/manual coordinates work without a location grant or Google Play Services.
+- Preserve D-pad/OK and soft keys (including supported Menu or F1/F2 alternatives). Verify actual keypad focus and bottom soft bar on the Flip 2; neither emulator testing nor provider behavior alone proves the stock ROM path.
+
 ## Building
 
 Needs JDK 17 and the Android SDK (compileSdk 36).
@@ -70,6 +78,8 @@ Needs JDK 17 and the Android SDK (compileSdk 36).
 
 The release build has no signing config; sign the APK with `apksigner` afterwards.
 The `:calendarlib` module compiles the vendored kizitonwose Calendar sources from `Calendar/`.
+
+The **Calendar tests** workflow runs unit tests and an Android 11 emulator journey through selected-date navigation, saving one synthetic local event and reopening it after restart. It does not request calendar-provider or location access and does not run on a personal device. Releases remain manual; no APK is uploaded or published by this workflow.
 
 ## Credits
 
