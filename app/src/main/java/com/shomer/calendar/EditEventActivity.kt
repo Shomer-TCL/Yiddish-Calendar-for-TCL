@@ -100,7 +100,14 @@ class EditEventActivity : BaseActivity() {
         addRow(card, PickRow(this, "Reminder", value = { reminderLabel(reminder) }) { pickReminder() })
 
         setSoftKeys(getString(R.string.sk_save), getString(R.string.sk_edit), getString(R.string.sk_back))
-        title.requestFocus()
+        val focusIndex = savedInstanceState?.getInt("focusRow", -1) ?: -1
+        val target = pickRows.getOrNull(focusIndex)?.view ?: title
+        if (!target.requestFocus() && target !== title) title.requestFocus()
+        val titleSelectionStart = savedInstanceState?.getInt("titleSelectionStart", -1) ?: -1
+        val titleSelectionEnd = savedInstanceState?.getInt("titleSelectionEnd", -1) ?: -1
+        if (titleSelectionStart in 0..title.length() && titleSelectionEnd in 0..title.length()) {
+            title.setSelection(titleSelectionStart, titleSelectionEnd)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -111,6 +118,9 @@ class EditEventActivity : BaseActivity() {
         outState.putInt("reminder", reminder ?: -1)
         outState.putInt("days", days)
         outState.putString("title", title.text.toString())
+        outState.putInt("titleSelectionStart", title.selectionStart)
+        outState.putInt("titleSelectionEnd", title.selectionEnd)
+        outState.putInt("focusRow", pickRows.indexOfFirst { it.view.hasFocus() })
     }
 
     private fun addRow(parent: LinearLayout, row: PickRow) {
@@ -153,7 +163,8 @@ class EditEventActivity : BaseActivity() {
 
     private fun typeDate() {
         KeyDialog(this).title("Date")
-            .numberInput("MMDDYYYY") { s -> parseDate(s)?.let { date = it; refreshRows() } ?: toast("Not a date") }
+            .numberInput("MMDDYYYY") { s -> parseDate(s)?.let { date = it; refreshRows() } }
+            .validateInput { s -> if (parseDate(s) == null) "Not a date" else null }
             .preview { s -> parseDate(s)?.let { dateLabel(it) } ?: if (s.isBlank()) "Type month, day, year (MMDDYYYY)" else "…" }
             .show()
     }
@@ -230,6 +241,7 @@ class EditEventActivity : BaseActivity() {
     }
 
     override fun onLeftSoft() {
+        if (isFinishing) return
         val t = title.text.toString().trim()
         if (t.isEmpty()) {
             toast("Type a title first")

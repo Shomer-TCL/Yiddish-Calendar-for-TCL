@@ -2,13 +2,15 @@ package com.shomer.calendar.dpad
 
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.ScrollView
+import com.shomer.calendar.R
 import com.shomer.calendar.SoftKeys
 
 /**
  * Small D-pad layer for the flip phone (no touch, no Menu key). Only the parts this app uses:
  *  - [isOk]: the keys that mean OK.
- *  - [OkPress]: OK acts on its UP; a held OK runs a row's second action instead (once), and its UP is then swallowed.
+ *  - [installOkPress]: OK acts on its UP; a held OK runs a row's second action instead (once), and its UP is then swallowed.
  *  - [stepRows]: Up/Down on a page of rows inside a ScrollView: one row per press, but text between or around the
  *    rows is never skipped (the page scrolls a step first), and the page stops cleanly at both ends.
  *  - [scrollPage]: Up/Down on a page of plain text: one step per press.
@@ -28,7 +30,7 @@ object Dpad {
             KeyEvent.KEYCODE_DPAD_UP -> false
             else -> return false
         }
-        if (event.action == KeyEvent.ACTION_DOWN && scroll.canScrollVertically(if (down) 1 else -1)) {
+        if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && scroll.canScrollVertically(if (down) 1 else -1)) {
             scroll.smoothScrollBy(0, if (down) stepPx(scroll) else -stepPx(scroll))
         }
         return true
@@ -56,48 +58,97 @@ object Dpad {
             if (scroll.canScrollVertically(if (down) 1 else -1)) scroll.smoothScrollBy(0, if (down) stepPx(scroll) else -stepPx(scroll))
             return index
         }
-        val cur = index.coerceIn(0, rows.lastIndex)
-        val next = cur + if (down) 1 else -1
+        val focused = rows.indexOfFirst { it.hasFocus() }
+        val cur = if (focused >= 0) focused else index.coerceIn(0, rows.lastIndex)
+        val direction = if (down) 1 else -1
+        var next = cur + direction
+        while (next in rows.indices && (!rows[next].isFocusable || rows[next].visibility != View.VISIBLE)) {
+            next += direction
+        }
         val step = stepPx(scroll)
         val visTop = scroll.scrollY
         val visBot = visTop + scroll.height - scroll.paddingTop - scroll.paddingBottom
         if (next in rows.indices) {
             val row = rows[next]
             // Not laid out yet (or a test without layout): just move, as before.
-            if (scroll.height == 0 || row.height == 0) { row.requestFocus(); return next }
+            if (scroll.height == 0 || row.height == 0) return if (row.requestFocus()) next else cur
             val top = topIn(scroll, row)
             val bottom = top + row.height
             val near = if (down) bottom <= visBot + step else top >= visTop - step
-            if (near) { row.requestFocus(); return next }
+            if (near && row.requestFocus()) return next
         }
         // Next row is far off (or there is none): scroll one step, clamped by the ScrollView itself.
         if (scroll.canScrollVertically(if (down) 1 else -1)) scroll.smoothScrollBy(0, if (down) step else -step)
         return cur
     }
 
-    /**
-     * OK handling for one row, as its OnKeyListener. OK DOWNs are consumed; the row acts on the UP of a press that
-     * started on it (the OK that opened this screen does not act). Holding OK runs [onHold] once (when given)
-     * and the UP after it does nothing. Without [onHold], a held OK still acts once on its UP.
-     */
-    class OkPress(private val onClick: () -> Unit, private val onHold: (() -> Unit)? = null) : View.OnKeyListener {
-        private var down = false
-        private var held = false
-
-        override fun onKey(v: View?, keyCode: Int, event: KeyEvent): Boolean {
-            if (!isOk(keyCode)) return false
-            when (event.action) {
-                KeyEvent.ACTION_DOWN -> {
-                    if (event.repeatCount == 0) { down = true; held = false }
-                    else if (down && !held && onHold != null) { held = true; onHold.invoke() }
-                }
-                KeyEvent.ACTION_UP -> {
-                    val act = down && !held && !event.isCanceled
-                    down = false; held = false
-                    if (act) onClick()
-                }
+    /** Activities that consume directions before Android dispatches to the child still cancel a row OK. */
+    internal fun interruptForDirection(focused: View?, event: KeyEvent) {
+        if (event.action != KeyEvent.ACTION_DOWN ||
+            event.keyCode !in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return
+        var row = focused
+        while (row != null) {
+            val press = row.getTag(R.id.row_press_state) as? RowPress
+            if (press != null) {
+                press.clear()
+                return
             }
-            return true
+            row = row.parent as? View
+        }
+    }
+
+    /**
+     * OK acts on the same uninterrupted press that began on this row. Hardware repeats may
+     * invoke [onHold] once; a hold never also clicks. Preserve the row's visual focus listener.
+     */
+    fun installOkPress(view: View, onClick: () -> Unit, onHold: (() -> Unit)? = null) {
+        val press = RowPress()
+        view.setTag(R.id.row_press_state, press)
+        val originalFocus = view.onFocusChangeListener
+        view.setOnFocusChangeListener { v, hasFocus ->
+            if (!hasFocus) press.clear()
+            originalFocus?.onFocusChange(v, hasFocus)
+        }
+        val windowFocus = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (!hasFocus) press.clear()
+        }
+        var observer: ViewTreeObserver? = null
+        fun watchWindow() {
+            view.viewTreeObserver.also {
+                it.addOnWindowFocusChangeListener(windowFocus)
+                observer = it
+            }
+        }
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = watchWindow()
+
+            override fun onViewDetachedFromWindow(v: View) {
+                press.clear()
+                observer?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(windowFocus)
+                observer = null
+            }
+        })
+        if (view.isAttachedToWindow) watchWindow()
+        view.setOnKeyListener { _, keyCode, event ->
+            if (!isOk(keyCode)) {
+                // A direction press can scroll without moving focus. It still interrupts OK.
+                if (event.action == KeyEvent.ACTION_DOWN && keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    press.clear()
+                }
+                return@setOnKeyListener false
+            }
+            val key = RowPress.Key(keyCode, event.deviceId, event.downTime)
+            val action = when (event.action) {
+                KeyEvent.ACTION_DOWN -> press.down(key, event.repeatCount, event.isCanceled, onHold != null)
+                KeyEvent.ACTION_UP -> press.up(key, event.isCanceled)
+                else -> RowPress.Action.NONE
+            }
+            when (action) {
+                RowPress.Action.CLICK -> onClick()
+                RowPress.Action.HOLD -> onHold?.invoke()
+                RowPress.Action.NONE -> Unit
+            }
+            true
         }
     }
 }

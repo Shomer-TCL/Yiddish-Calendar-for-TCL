@@ -128,6 +128,12 @@ abstract class BaseActivity : AppCompatActivity() {
     private val softDowns = mutableSetOf<Int>()
     private var resumedAt = 0L
 
+    override fun onPause() {
+        // The release can be delivered to the screen opened on DOWN, not to this Activity.
+        softDowns.clear()
+        super.onPause()
+    }
+
     override fun onPostResume() {
         super.onPostResume()
         resumedAt = android.os.SystemClock.uptimeMillis()
@@ -135,12 +141,15 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && SoftKeys.isCenter(code)) {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !event.isCanceled && SoftKeys.isCenter(code)) {
             flashSoftKey(R.id.skCenter)
         }
         if (!SoftKeys.isSoft(code)) return super.dispatchKeyEvent(event)
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0 && softDowns.add(code)) fireSoft(code)
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0 && softDowns.add(code)) {
+                // Remember a canceled down so a later up cannot look like a missing-down press.
+                if (!event.isCanceled) fireSoft(code)
+            }
             KeyEvent.ACTION_UP -> if (!softDowns.remove(code) && startedHere(event) && !event.isCanceled) fireSoft(code)
         }
         return true // consume DOWN and UP so nothing else (e.g. AppCompat's MENU handling) reacts

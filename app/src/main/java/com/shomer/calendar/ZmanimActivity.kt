@@ -20,18 +20,25 @@ import java.time.LocalDate
  * Left soft = Menu (Zmanim settings, Today), right soft = Back.
  */
 class ZmanimActivity : BaseActivity() {
-    companion object { const val EXTRA_DATE = "date" }
+    companion object {
+        const val EXTRA_DATE = "date"
+        private const val STATE_FOCUS_ID = "zmanim.focus.id"
+        private const val STATE_FOCUS_INDEX = "zmanim.focus.index"
+    }
 
     private lateinit var date: LocalDate
     private lateinit var scroll: ScrollView
     private lateinit var rows: LinearLayout
     private val focusRows = mutableListOf<View>()
     private var index = 0
+    private var restoredFocusId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
         date = LocalDate.ofEpochDay(savedInstanceState?.getLong(EXTRA_DATE) ?: intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay()))
+        index = savedInstanceState?.getInt(STATE_FOCUS_INDEX)?.coerceAtLeast(0) ?: 0
+        restoredFocusId = savedInstanceState?.getString(STATE_FOCUS_ID)
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
         rows = findViewById(R.id.rows)
@@ -40,6 +47,9 @@ class ZmanimActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putLong(EXTRA_DATE, date.toEpochDay())
+        outState.putInt(STATE_FOCUS_INDEX, index)
+        val focused = focusRows.firstOrNull { it.isFocused } ?: focusRows.getOrNull(index)
+        outState.putString(STATE_FOCUS_ID, focused?.tag as? String ?: restoredFocusId)
     }
 
     override fun onResume() {
@@ -49,14 +59,17 @@ class ZmanimActivity : BaseActivity() {
 
     private val heUi get() = prefs.hebrewText >= 2
 
-    private fun render() {
+    private fun render(keepFocusedTime: Boolean = true) {
+        val wanted = if (keepFocusedTime) {
+            focusRows.firstOrNull { it.isFocused }?.tag ?: restoredFocusId
+        } else null
+        restoredFocusId = null
         val keep = index
         rows.removeAllViews()
         focusRows.clear()
         val p = palette
         setHeader(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregShort(date).substringAfter(' '))
         findViewById<TextView>(R.id.headerRight).textSize = 14f
-        setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
 
         val place = prefs.zmPlace
         val hint = findViewById<TextView>(R.id.hint)
@@ -86,13 +99,18 @@ class ZmanimActivity : BaseActivity() {
             }
             rows.addView(zmanRow(it))
         }
-        if (focusRows.isNotEmpty()) {
-            index = keep.coerceIn(0, focusRows.lastIndex)
+        val hasTimes = focusRows.isNotEmpty()
+        setSoftKeys(getString(R.string.sk_menu), if (hasTimes) getString(R.string.sk_open) else "", getString(R.string.sk_back))
+        scroll.isFocusable = !hasTimes
+        if (hasTimes) {
+            val matching = wanted?.let { id -> focusRows.indexOfFirst { it.tag == id } } ?: -1
+            index = if (matching >= 0) matching else keep.coerceIn(0, focusRows.lastIndex)
             focusRows[index].requestFocus()
-        } else { scroll.isFocusable = true; scroll.requestFocus() }
+        } else scroll.requestFocus()
     }
 
     private fun zmanRow(item: Zmanim.Item): View = LinearLayout(this).apply {
+        tag = item.def.id
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         isFocusable = true
@@ -119,13 +137,7 @@ class ZmanimActivity : BaseActivity() {
             if (has) { index = focusRows.indexOf(me).coerceAtLeast(0); FocusNav.ensureVisible(scroll, me, dp(24f)) }
         }
         setOnClickListener { details(item) }
-        var centerDown = false
-        setOnKeyListener { _, code, ev ->
-            if (!SoftKeys.isCenter(code)) return@setOnKeyListener false
-            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) centerDown = true
-            if (ev.action == KeyEvent.ACTION_UP && centerDown) { centerDown = false; details(item) }
-            true
-        }
+        Dpad.installOkPress(this, onClick = { details(item) })
     }
 
     /** OK on a time: its name in both scripts, the exact time with seconds, and the opinion it follows. */
@@ -156,14 +168,15 @@ class ZmanimActivity : BaseActivity() {
     override fun onLeftSoft() {
         KeyDialog(this)
             .item("Zmanim settings") { startActivity(Intent(this, ZmanimSettingsActivity::class.java)) }
-            .item("Today") { date = luach.today(); index = 0; render() }
+            .item("Today") { date = luach.today(); index = 0; render(keepFocusedTime = false) }
             .show()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0) {
                 val forward = if (prefs.rtlGrid) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
                 date = date.plusDays(if (code == forward) 1 else -1)
                 render()
@@ -171,11 +184,11 @@ class ZmanimActivity : BaseActivity() {
             return true
         }
         if (code == KeyEvent.KEYCODE_0) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) { date = luach.today(); index = 0; render() }
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0) { date = luach.today(); index = 0; render(keepFocusedTime = false) }
             return true
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled) {
                 // One row per press; at the top, Up still scrolls back to the place details above the first row.
                 index = Dpad.stepRows(scroll, focusRows, index, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }

@@ -108,9 +108,9 @@ class Release028Test {
         }
     }
 
-    @Test fun versionIs028() {
-        assertEquals(13, BuildConfig.VERSION_CODE)
-        assertEquals("0.2.8", BuildConfig.VERSION_NAME)
+    @Test fun versionMatchesCurrentCalendarRelease() {
+        assertEquals(15, BuildConfig.VERSION_CODE)
+        assertEquals("0.3.0-modern1", BuildConfig.VERSION_NAME)
     }
 
     @Test fun holdingLeftMovesWithoutStackedGlides() {
@@ -128,6 +128,24 @@ class Release028Test {
         assertEquals(1, selectedRings(a))
         assertFalse(floatingRingShown(a))
         assertTrue(aligned(cal(a)))
+    }
+
+    @Test fun pausingWhileDirectionRepeatsSettlesWithoutWaitingForItsRelease() {
+        Motion.overrideEnabled = true
+        Prefs(ctx).applyHebrewMonths(false)
+        val ctl = Robolectric.buildActivity(MainActivity::class.java, Intent(ctx, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 4, 1).toEpochDay())).setup()
+        val a = ctl.get()
+        idle(); settle()
+        val repeating = MainActivity::class.java.getDeclaredField("keyHeldRepeating").apply { isAccessible = true }
+        down(a, KeyEvent.KEYCODE_DPAD_RIGHT, 0)
+        repeat(4) { down(a, KeyEvent.KEYCODE_DPAD_RIGHT, it + 1) }
+        assertTrue(repeating.getBoolean(a))
+        val selected = a.selectedDate
+
+        ctl.pause()
+        assertFalse(repeating.getBoolean(a))
+        assertEquals(selected, a.selectedDate)
     }
 
     @Test fun holdingRightAcrossAMonthJumpsCleanly() {
@@ -270,6 +288,25 @@ class Release028Test {
         val (shavuos, _) = DayCellLayout.fitLabel("שבועות", paint, paint.apply { textSize = min }.measureText("שב") , start, min)
         assertTrue("got $shavuos", shavuos == "שב׳" || shavuos == "שבוע׳" || shavuos == "שבועות")
         assertFalse(shavuos.contains("…"))
+    }
+
+    @Test fun switchingDaysStartsFromTheTopBeforeTheNewLayout() {
+        val day = Robolectric.buildActivity(
+            DayActivity::class.java,
+            Intent(ctx, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, LocalDate.of(2027, 4, 22).toEpochDay()),
+        ).setup().get()
+        val scroll = day.findViewById<android.widget.ScrollView>(R.id.scroll)
+        val content = day.findViewById<android.widget.LinearLayout>(R.id.content)
+        content.addView(View(day), android.widget.LinearLayout.LayoutParams(100, 1600))
+        scroll.measure(
+            View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+        )
+        scroll.layout(0, 0, 240, 200)
+        scroll.scrollTo(0, 240)
+        assertEquals(240, scroll.scrollY)
+        day.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT))
+        assertEquals(0, scroll.scrollY)
     }
 
     @Test fun screensDoNotExplainKeys() {

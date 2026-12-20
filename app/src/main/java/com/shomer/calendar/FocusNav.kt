@@ -7,13 +7,14 @@ import android.widget.ScrollView
 object FocusNav {
     fun ensureVisible(scroll: ScrollView, child: View, padPx: Int) {
         scroll.post {
-            if (!child.isAttachedToWindow) return@post
+            if (!child.isAttachedToWindow || !child.hasFocus()) return@post
             var y = 0
             var v: View = child
             while (v.parent is View && v.parent !== scroll) {
                 y += v.top
                 v = v.parent as View
             }
+            if (v.parent !== scroll) return@post
             y += v.top
             val top = (y - padPx).coerceAtLeast(0)
             val bottom = y + child.height + padPx

@@ -49,10 +49,11 @@ class DayActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        render()
+        render(restoreFocus = true)
     }
 
-    private fun render() {
+    private fun render(restoreFocus: Boolean = false) {
+        val wanted = if (restoreFocus) eventRows.firstOrNull { it.isFocused }?.tag else null
         content.removeAllViews()
         val p = palette
         setSoftKeys(getString(R.string.sk_menu), "", getString(R.string.sk_back))
@@ -89,19 +90,22 @@ class DayActivity : BaseActivity() {
         content.addView(label(tr(getString(R.string.events))))
         eventRows.clear()
         eventIndex = 0
-        val list = runCatching { events.eventsOn(date) }.getOrDefault(emptyList())
+        val read = runCatching { events.readDay(date) }.getOrElse { EventRepository.DayRead(emptyList(), true) }
+        val list = read.events
         // Zmanim: shown like the first event of the day; OK opens the full list (Settings → Zmanim).
-        if (prefs.zmShow) zmanimRow()?.let { eventRows += it; content.addView(it) }
-        if (list.isEmpty()) {
+        if (prefs.zmShow) zmanimRow()?.let { it.tag = "zmanim"; eventRows += it; content.addView(it) }
+        if (read.sourceUnavailable || list.isEmpty()) {
             content.addView(AppCompatTextView(this).apply {
-                text = tr("No events."); textSize = 13f; setTextColor(p.sub)
+                text = tr(if (read.sourceUnavailable) "Some events could not be loaded." else "No events."); textSize = 13f; setTextColor(p.sub)
                 setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
                 isFocusable = false
                 applyBidi()
             })
-        } else {
+        }
+        if (list.isNotEmpty()) {
             for (e in list) {
                 val row = eventRow(e)
+                row.tag = Triple(e.local, e.id, e.startMillis)
                 eventRows += row
                 content.addView(row)
             }
@@ -112,7 +116,8 @@ class DayActivity : BaseActivity() {
         } else {
             setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
             scroll.isFocusable = false
-            eventRows.first().requestFocus()
+            val target = wanted?.let { key -> eventRows.firstOrNull { it.tag == key } }
+            (target ?: eventRows.first()).requestFocus()
         }
     }
 
@@ -150,7 +155,7 @@ class DayActivity : BaseActivity() {
             }
             setOnClickListener { openZmanim() }
             // Act on OK's UP only after its DOWN reached this row, so the OK press that opened the day does not open Zmanim.
-            setOnKeyListener(Dpad.OkPress(onClick = { openZmanim() }))
+            Dpad.installOkPress(this, onClick = { openZmanim() })
         }
     }
 
@@ -207,7 +212,8 @@ class DayActivity : BaseActivity() {
             }
             setOnClickListener { showEvent(e) }
             // OK opens the event; holding OK goes straight to Delete (same as the event's Delete soft key).
-            setOnKeyListener(Dpad.OkPress(onClick = { showEvent(e) }, onHold = if (e.deletable) ({ confirmDelete(e) }) else null))
+            Dpad.installOkPress(this, onClick = { showEvent(e) },
+                onHold = if (e.deletable) ({ confirmDelete(e) }) else null)
         }
     }
 
@@ -221,14 +227,34 @@ class DayActivity : BaseActivity() {
         d.show()
     }
 
+    private fun deleteMessage(result: EventRepository.DeleteResult) = when (result) {
+        EventRepository.DeleteResult.DELETED -> "Deleted"
+        EventRepository.DeleteResult.NO_PERMISSION -> "Allow phone calendar access to delete this event."
+        EventRepository.DeleteResult.READ_ONLY -> "This event cannot be deleted from a read-only calendar."
+        EventRepository.DeleteResult.CHANGED -> "Event changed or is no longer available."
+        else -> "Could not delete"
+    }
+
     private fun confirmDelete(e: Ev) {
-        KeyDialog(this).title("Delete?").line(e.title).line("Repeating events are deleted completely.")
-            .center(getString(R.string.sk_delete)) {
-                runCatching { events.delete(e) }
-                    .onSuccess { toast("Deleted") }
-                    .onFailure { toast("Could not delete") }
-                render()
-            }.show()
+        val (result, ticket) = events.prepareDelete(e)
+        if (ticket == null) {
+            toast(deleteMessage(result))
+            return
+        }
+        val dialog = KeyDialog(this).title("Delete?").line(e.title).line(timeText(e))
+        val dates = spanOf(e)?.let { (first, last, _) -> luach.gregShort(first) + " – " + luach.gregShort(last) }
+        dialog.line(dates ?: luach.gregShort(date))
+        if (ticket.calendarLabel.isNotEmpty()) dialog.line(ticket.calendarLabel)
+        if (e.location.isNotEmpty()) dialog.line("Where", e.location)
+        when {
+            ticket.exception -> dialog.line("This removes the changed occurrence. The original occurrence may reappear.")
+            ticket.series -> dialog.line("This deletes the whole series.")
+            e.local -> dialog.line("For repeating events, this deletes the whole series.")
+        }
+        dialog.center(getString(R.string.sk_delete)) {
+            toast(deleteMessage(events.commitDelete(ticket)))
+            render()
+        }.show()
     }
 
     override fun onLeftSoft() {
@@ -243,18 +269,20 @@ class DayActivity : BaseActivity() {
         startActivity(Intent(this, EditEventActivity::class.java).putExtra(EditEventActivity.EXTRA_DATE, date.toEpochDay()))
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         // Left/Right = previous/next day (same screen, no need to go back to the grid).
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0) {
                 val forward = if (prefs.rtlGrid) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
                 date = date.plusDays(if (code == forward) 1 else -1)
+                scroll.scrollTo(0, 0)
                 render()
             }
             return true
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled) {
                 // One row per press; the day's text above the first row (and below the last) can still be scrolled to.
                 eventIndex = Dpad.stepRows(scroll, eventRows, eventIndex, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }

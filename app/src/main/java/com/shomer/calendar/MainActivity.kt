@@ -1,7 +1,6 @@
 package com.shomer.calendar
 
 import androidx.appcompat.widget.AppCompatTextView
-import android.Manifest
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
@@ -72,7 +71,12 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun onPause() { clockHandler.removeCallbacks(clockTick); super.onPause() }
+    override fun onPause() {
+        clockHandler.removeCallbacks(clockTick)
+        // The release may be delivered to another screen after this activity pauses.
+        finishGridRepeat()
+        super.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,15 +87,20 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.header).layoutParams.height = dp(36f)
         setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_add))
         today = luach.today()
-        selected = savedInstanceState?.getLong("sel")?.let { LocalDate.ofEpochDay(it) }
-            ?: intent?.getLongExtra(EXTRA_TEST_DATE, Long.MIN_VALUE)?.takeIf { it != Long.MIN_VALUE }?.let { LocalDate.ofEpochDay(it) }
-            ?: today
+        selected = savedInstanceState?.takeIf { it.containsKey("sel") }?.getLong("sel")?.let(::boundedInitialDate)
+            ?: if (BuildConfig.DEBUG) intent?.getLongExtra(EXTRA_TEST_DATE, Long.MIN_VALUE)?.let(::boundedInitialDate) ?: today else today
+
         cv.dayBinder = DayBinder()
         cv.itemAnimator = null // instant page changes (slow MT6739 CPU)
         setupCalendar()
         seenRevision = prefs.revision
-        askPermissionsOnce()
     }
+
+    // MonthPages renders only about ten years on either side of today. Validate the epoch before
+    // converting it so neither restored state nor a debug fixture can reach unsupported dates.
+    private fun boundedInitialDate(epoch: Long): LocalDate? =
+        if (epoch in today.minusYears(11).toEpochDay()..today.plusYears(11).toEpochDay()) LocalDate.ofEpochDay(epoch)
+        else null
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -317,6 +326,7 @@ class MainActivity : BaseActivity() {
         val code = event.keyCode
         if (isGridKey(code)) {
             if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.isCanceled) return true
                 if (SoftKeys.isCenter(code) && event.repeatCount == 0) flashSoftKey(R.id.skCenter)
                 handleGridKey(code, event.repeatCount)
             } else if (event.action == KeyEvent.ACTION_UP) {
@@ -340,7 +350,11 @@ class MainActivity : BaseActivity() {
 
     /** After a hold, cancel any leftover glide and sit on exactly one month with the ring on the selected day. */
     private fun onGridKeyUp(code: Int) {
-        if (!isRepeatableNav(code) || !keyHeldRepeating) return
+        if (isRepeatableNav(code)) finishGridRepeat()
+    }
+
+    private fun finishGridRepeat() {
+        if (!keyHeldRepeating) return
         keyHeldRepeating = false
         selectionRing.hide()
         ringGliding = false
@@ -400,14 +414,19 @@ class MainActivity : BaseActivity() {
 
     private fun goToDate() {
         KeyDialog(this).title("Go to date")
-            .numberInput("MMDDYYYY") { s ->
+            .numberInput("MMDDYYYY") { s -> parseTypedDate(s)?.let { moveTo(it) } }
+            .validateInput { s ->
                 val date = parseTypedDate(s)
-                if (date == null) toast("Not a date") else moveTo(date)
+                when {
+                    date == null -> "Not a date"
+                    !pages.contains(date) -> "End of calendar"
+                    else -> null
+                }
             }
             .preview { s ->
                 val date = parseTypedDate(s)
                 if (s.isBlank()) "Type month, day, year (MMDDYYYY)"
-                else if (date == null) "…"
+                else if (date == null || !pages.contains(date)) "…"
                 else luach.mixed(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregShort(date))
             }
             .show()
@@ -422,18 +441,6 @@ class MainActivity : BaseActivity() {
                 else -> null
             }
         }.getOrNull()
-    }
-
-    private fun askPermissionsOnce() {
-        if (prefs.askedPermissions || events.hasCalendarPermission()) return
-        prefs.askedPermissions = true
-        androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), 1)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        loadEventDots()
-        cv.notifyCalendarChanged()
     }
 
     /**
@@ -474,9 +481,8 @@ class MainActivity : BaseActivity() {
                     }
                     android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                         if (mode == 0) {
-                            // A tap: we may have stopped a settle, so snap to a whole month after the click.
-                            touching = false
-                            rv.post { if (!touching) alignIfNeeded() }
+                            // A tap or canceled undecided gesture can interrupt an in-flight snap.
+                            finishIgnoredSwipe(rv)
                         }
                     }
                 }
@@ -496,19 +502,28 @@ class MainActivity : BaseActivity() {
                             tracker?.computeCurrentVelocity(1000)
                             touching = false
                             settleMonthPage(tracker?.yVelocity ?: 0f, minFling)
+                            recycleTracker()
                         } else {
-                            touching = false
+                            finishIgnoredSwipe(rv)
                         }
-                        recycleTracker()
                         mode = 0
                     }
                     android.view.MotionEvent.ACTION_CANCEL -> {
-                        touching = false
-                        if (mode == 1) settleMonthPage(0f, minFling)
-                        recycleTracker()
+                        if (mode == 1) {
+                            touching = false
+                            settleMonthPage(0f, minFling)
+                            recycleTracker()
+                        } else {
+                            finishIgnoredSwipe(rv)
+                        }
                         mode = 0
                     }
                 }
+            }
+            private fun finishIgnoredSwipe(rv: RecyclerView) {
+                touching = false
+                recycleTracker()
+                rv.post { if (!touching && rv.isAttachedToWindow) alignIfNeeded() }
             }
             private fun recycleTracker() { tracker?.recycle(); tracker = null }
         })
@@ -654,6 +669,7 @@ class MainActivity : BaseActivity() {
                 dp(6f).toFloat(),
             )
             v.tag = date.toEpochDay()
+            v.isSelected = isSelected
             v.selectedRing = isSelected && !ringGliding
             v.ringColor = p.focus
             val cell = CellText.of(luach, date, pages.hebrew)

@@ -204,23 +204,27 @@ class Luach(private val context: Context, private val prefs: Prefs) {
         return out
     }
 
-    // ---- Nightfall for the date change (fixed place; the Zmanim screen uses Settings → Zmanim → Place) ----
-
-    /**
-     * Fixed place for the "date changes at night" option: Jerusalem when In Israel is on, else Brooklyn 11219.
-     * There is no Location setting. This is only accurate for the selected fixed place, not for travel.
-     */
-    private fun nightfallPlace(): GeoLocation =
-        if (prefs.inIsrael) GeoLocation("Jerusalem", 31.7683, 35.2137, 0.0, ZoneId.of("Asia/Jerusalem"))
-        else GeoLocation("Brooklyn", 40.634, -73.996, 0.0, ZoneId.of("America/New_York"))
+    /** Festival rules do not override a chosen location. Preserve the old defaults only when no location is saved. */
+    internal fun nightfallPlace(): Place = when (prefs.nightfallLocation) {
+        NightfallLocation.BROOKLYN -> BROOKLYN_NIGHTFALL
+        NightfallLocation.JERUSALEM -> JERUSALEM_NIGHTFALL
+        NightfallLocation.ZMANIM_PLACE -> prefs.chosenZmanimPlace
+            ?: if (prefs.inIsrael) JERUSALEM_NIGHTFALL else BROOKLYN_NIGHTFALL
+    }
 
     /** "Today" for the grid. With the nightfall option, after nightfall (tzeis, 8.5°) it is already tomorrow's Hebrew date. */
     fun today(instant: Instant = Instant.now()): LocalDate {
         if (!prefs.nightfall) return instant.atZone(ZoneId.systemDefault()).toLocalDate()
         val place = nightfallPlace()
-        val now = instant.atZone(if (prefs.inIsrael) ZoneId.of("Asia/Jerusalem") else ZoneId.of("America/New_York")).toLocalDate()
-        val night = runCatching { ZmanimCalendar(place).apply { setLocalDate(now) }.tzaisGeonim8Point5Degrees }
-            .getOrNull() ?: return now
-        return if (!instant.isBefore(night)) now.plusDays(1) else now
+        val zone = place.zone()
+        return dateAtNightfall(instant, zone) { date ->
+            runCatching {
+                val geo = GeoLocation(place.name, place.lat, place.lon, 0.0, zone)
+                ZmanimCalendar(geo).apply { setLocalDate(date) }.tzaisGeonim8Point5Degrees
+            }.getOrNull()
+        }
     }
 }
+
+private val BROOKLYN_NIGHTFALL = Place("Brooklyn", 40.634, -73.996, "America/New_York")
+private val JERUSALEM_NIGHTFALL = Place("Jerusalem", 31.7683, 35.2137, "Asia/Jerusalem")

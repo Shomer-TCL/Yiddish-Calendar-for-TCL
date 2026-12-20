@@ -52,6 +52,24 @@ class SoftKeyAndLegacyTest {
         assertNull("DOWN+UP must not open it twice", started(a))
     }
 
+    @Test fun nextAddPressWorksWhenPreviousReleaseWentToAnotherScreen() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java,
+            Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 1, 21).toEpochDay())).setup()
+        val a = controller.get()
+        val code = KeyEvent.KEYCODE_SOFT_RIGHT
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        a.dispatchKeyEvent(down(code))
+        idle()
+        assertEquals(EditEventActivity::class.java.name, started(a))
+
+        // The editor gets the release; the month screen is paused and gets no matching UP.
+        controller.pause().resume()
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        press(a, code)
+        assertEquals(EditEventActivity::class.java.name, started(a))
+        assertNull("the fresh DOWN+UP must only open the editor once", started(a))
+    }
+
     @Test fun everyRightSoftCodeOpensAddEvent() {
         for (code in listOf(KeyEvent.KEYCODE_SOFT_RIGHT, KeyEvent.KEYCODE_F2)) {
             val a = main(); ShadowSystemClock.advanceBy(Duration.ofMillis(50))
@@ -91,6 +109,28 @@ class SoftKeyAndLegacyTest {
             assertEquals(EditEventActivity::class.java.name, started(a))
             dlg.dismiss()
         }
+    }
+
+    @Test fun canceledNumberReleaseDoesNotSelectButNextNormalPressDoes() {
+        val dlg = KeyDialog(main()).title("Synthetic choice")
+        var picked = 0
+        dlg.item("Pick") { picked++ }.show()
+        val code = KeyEvent.KEYCODE_1
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        val t = now()
+        dlg.dispatchKeyEvent(down(code, t))
+        dlg.dispatchKeyEvent(KeyEvent(t, now(), KeyEvent.ACTION_UP, code, 0, 0, -1, 0, KeyEvent.FLAG_CANCELED))
+        idle()
+        assertTrue(dlg.isShowing)
+        assertEquals(0, picked)
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50))
+        val next = now()
+        dlg.dispatchKeyEvent(down(code, next))
+        dlg.dispatchKeyEvent(up(code, next))
+        idle()
+        assertFalse(dlg.isShowing)
+        assertEquals(1, picked)
     }
 
     @Test fun menuSurvivesTheUpOfThePressThatOpenedIt() {
@@ -167,7 +207,6 @@ class SoftKeyAndLegacyTest {
     // ---- LG Exalt (Android 6.0.1 = API 23) ----
     @Test fun minSdkCoversLgExaltAndLintHasNoNewApi() {
         assertTrue("minSdk ${ctx.applicationInfo.minSdkVersion}", ctx.applicationInfo.minSdkVersion <= 23)
-        assertEquals(13, BuildConfig.VERSION_CODE); assertEquals("0.2.8", BuildConfig.VERSION_NAME)
         for (f in listOf("build/reports/lint-results-debug.xml", "../calendarlib/build/reports/lint-results-debug.xml")) {
             val x = File(f)
             if (x.exists()) assertFalse("$f has NewApi", x.readText().contains("id=\"NewApi\""))

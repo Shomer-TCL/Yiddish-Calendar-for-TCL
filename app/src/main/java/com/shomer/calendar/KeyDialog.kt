@@ -29,6 +29,7 @@ class KeyDialog(private val act: BaseActivity) :
     private var centerLabel = ""; private var centerAction: (() -> Unit)? = null
     private var input: EditText? = null
     private var inputHint = ""
+    private var inputError: ((String) -> String?)? = null
     private var onInput: ((String) -> Unit)? = null
 
     private var decimal = false
@@ -53,6 +54,7 @@ class KeyDialog(private val act: BaseActivity) :
     fun left(label: String, action: () -> Unit) = apply { leftLabel = act.tr(label); leftAction = action }
     fun center(label: String, action: () -> Unit) = apply { centerLabel = act.tr(label); centerAction = action }
     fun numberInput(hint: String, done: (String) -> Unit) = apply { inputHint = hint; onInput = done }
+    fun validateInput(error: (String) -> String?) = apply { inputError = error }
     /** Signed decimal entry for coordinates: * types ".", # toggles the minus sign. */
     fun decimalInput(hint: String, initial: String = "", done: (String) -> Unit) =
         apply { inputHint = hint; onInput = done; decimal = true; inputInitial = initial }
@@ -237,15 +239,15 @@ class KeyDialog(private val act: BaseActivity) :
 
     /** Fade and shrink the card, then close. [after] runs once the dialog is gone (next pop-up, a new screen). */
     fun dismissThen(after: () -> Unit = {}) {
-        if (!isShowing) { after(); return }
-        if (closing) return
+        // Stale row/input callbacks must not act after this showing has already closed.
+        if (closing || !isShowing) return
+        closing = true
         val card = findViewById<View>(R.id.card)
         if (card == null || !Motion.enabled(act)) {
             super.dismiss()
             after()
             return
         }
-        closing = true
         card.animate().cancel()
         if (anchorLeft) {
             card.pivotX = 0f
@@ -267,17 +269,30 @@ class KeyDialog(private val act: BaseActivity) :
 
     override fun dismiss() = dismissThen({})
 
-    override fun onStart() { super.onStart(); shownAt = android.os.SystemClock.uptimeMillis() }
+    override fun onStart() {
+        super.onStart()
+        // A release from a previous showing must not bypass this showing's time guard.
+        downs.clear()
+        shownAt = android.os.SystemClock.uptimeMillis()
+    }
 
-    /** Keys whose DOWN reached this dialog. An UP without its DOWN (e.g. the OK press that opened the dialog) is ignored. */
-    private val downs = mutableSetOf<Int>()
+    /** Keys whose DOWN reached this dialog, with whether that DOWN was canceled. */
+    private val downs = mutableMapOf<Int, Boolean>()
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downs += code
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) downs[code] = event.isCanceled
+            if (event.isCanceled) return true
+        }
         // Act on UP. Accept an UP without its DOWN only if the press began after the dialog appeared
         // (phones that hide soft-key DOWNs); the UP of the press that OPENED the dialog is ignored.
-        val up = event.action == KeyEvent.ACTION_UP && (downs.remove(code) || (shownAt > 0 && (event.downTime <= 0 || event.downTime > shownAt)))
+        val released = event.action == KeyEvent.ACTION_UP
+        val matchedDown = if (released) downs.remove(code) else null
+        // Do not reinterpret the UP after our canceled DOWN as a missing-DOWN press.
+        if (matchedDown == true) return true
+        val up = released && !event.isCanceled &&
+            (matchedDown != null || (shownAt > 0 && (event.downTime <= 0 || event.downTime > shownAt)))
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             val bar = findViewById<View>(R.id.softBar)
             val label = when {
@@ -297,9 +312,23 @@ class KeyDialog(private val act: BaseActivity) :
         if (decimal && inp != null && (code == KeyEvent.KEYCODE_STAR || code == KeyEvent.KEYCODE_POUND)) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                 val t = inp.text.toString()
-                val n = if (code == KeyEvent.KEYCODE_STAR) { if ('.' in t) t else "$t." }
-                        else { if (t.startsWith("-")) t.drop(1) else "-$t" }
-                inp.setText(n); inp.setSelection(n.length)
+                if (code == KeyEvent.KEYCODE_STAR) {
+                    val anchor = inp.selectionStart.takeIf { it >= 0 } ?: t.length
+                    val cursor = inp.selectionEnd.takeIf { it >= 0 } ?: anchor
+                    val start = minOf(anchor, cursor)
+                    val end = maxOf(anchor, cursor)
+                    val dot = t.indexOf('.')
+                    if (dot < 0 || dot in start until end) {
+                        inp.text?.replace(start, end, ".")
+                    }
+                } else {
+                    val start = inp.selectionStart.takeIf { it >= 0 } ?: t.length
+                    val end = inp.selectionEnd.takeIf { it >= 0 } ?: start
+                    val removing = t.startsWith("-")
+                    val delta = if (removing) -1 else 1
+                    inp.setText(if (removing) t.drop(1) else "-$t")
+                    inp.setSelection((start + delta).coerceIn(0, inp.length()), (end + delta).coerceIn(0, inp.length()))
+                }
             }
             return true
         }
@@ -312,7 +341,9 @@ class KeyDialog(private val act: BaseActivity) :
             SoftKeys.isCenter(code) && (onInput != null || (items.isEmpty() && centerAction != null)) -> {
                 if (up) {
                     val text = input?.text?.toString().orEmpty()
-                    dismissThen { if (onInput != null) onInput!!(text) else centerAction!!.invoke() }
+                    val error = if (onInput != null) inputError?.invoke(text) else null
+                    if (error != null) act.toast(error)
+                    else dismissThen { if (onInput != null) onInput!!(text) else centerAction!!.invoke() }
                 }
                 return true
             }

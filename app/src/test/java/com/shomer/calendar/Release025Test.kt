@@ -57,6 +57,91 @@ class Release025Test {
     private fun monthsRow(a: SettingsActivity) =
         views(a.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Hebrew months")) } as ViewGroup
 
+    @Test fun reopenedInputDialogDoesNotSubmitOnReleaseFromPreviousShowing() {
+        val activity = mainCtl().get()
+        var submitted: String? = null
+        val dialog = KeyDialog(activity).decimalInput("Latitude", "12.34") { submitted = it }
+        dialog.show()
+        ShadowSystemClock.advanceBy(Duration.ofMillis(40))
+        val first = SystemClock.uptimeMillis()
+        dialog.dispatchKeyEvent(KeyEvent(first, first, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+        dialog.dismiss()
+        assertFalse(dialog.isShowing)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(40))
+        dialog.show()
+        val now = SystemClock.uptimeMillis()
+        dialog.dispatchKeyEvent(KeyEvent(first, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+        idle()
+        assertTrue(dialog.isShowing)
+        assertNull(submitted)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("12.34", submitted)
+        assertFalse(dialog.isShowing)
+    }
+
+    @Test fun coordinateSignTogglePreservesTheSelectedDigits() {
+        val activity = mainCtl().get()
+        val dialog = KeyDialog(activity).decimalInput("Latitude", "12.34") {}
+        dialog.show()
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setSelection(3, 5)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_POUND)
+        assertEquals("-12.34", input.text.toString())
+        assertEquals(4, input.selectionStart)
+        assertEquals(6, input.selectionEnd)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_POUND)
+        assertEquals("12.34", input.text.toString())
+        assertEquals(3, input.selectionStart)
+        assertEquals(5, input.selectionEnd)
+        dialog.dismiss()
+    }
+
+    @Test fun coordinateDecimalKeyInsertsAtCaretWithoutDuplicatingThePoint() {
+        val activity = mainCtl().get()
+        val dialog = KeyDialog(activity).decimalInput("Latitude", "1234") {}
+        dialog.show()
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setSelection(2)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        assertEquals("12.34", input.text.toString())
+        input.setSelection(1)
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        assertEquals("12.34", input.text.toString())
+        assertEquals(1, input.selectionStart)
+        dialog.dismiss()
+    }
+
+    @Test fun invalidGoToDateKeepsTheInputOpenForCorrection() {
+        val activity = mainCtl().get()
+        val before = activity.selectedDate
+        press(activity::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        val dialog = ShadowDialog.getLatestDialog() as KeyDialog
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setText("02302027")
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(dialog.isShowing)
+        assertEquals("02302027", input.text.toString())
+        assertEquals(before, activity.selectedDate)
+
+        input.setText("02282027")
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertFalse(dialog.isShowing)
+        assertEquals(LocalDate.of(2027, 2, 28), activity.selectedDate)
+    }
+
+    @Test fun unsupportedGoToDateKeepsInputOpenAndDoesNotMoveSelection() {
+        val activity = mainCtl().get()
+        val before = activity.selectedDate
+        press(activity::dispatchKeyEvent, KeyEvent.KEYCODE_STAR)
+        val dialog = ShadowDialog.getLatestDialog() as KeyDialog
+        val input = views(dialog.window!!.decorView).filterIsInstance<android.widget.EditText>().single()
+        input.setText("01011900")
+        press(dialog::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(dialog.isShowing)
+        assertEquals("01011900", input.text.toString())
+        assertEquals(before, activity.selectedDate)
+    }
+
     // ---- 1. Settings toggle = # key ----
     @Test fun hebrewMonthsToggleWorksByOkAndTapAndMatchesPref() {
         assertTrue(Prefs(ctx).hebrewMonths)
@@ -89,7 +174,9 @@ class Release025Test {
         assertTrue(Prefs(ctx).hebrewMonths)
         assertEquals(hebHeader, m.findViewById<TextView>(R.id.headerTitle).text.toString())
         val s2 = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        assertEquals("ON", monthsRow(s2).getChildAt(1).contentDescription)
+        val months = monthsRow(s2).createAccessibilityNodeInfo()
+        assertTrue(months.isCheckable)
+        assertTrue(months.isChecked)
     }
 
     @Test fun settingsHasNoNewKeypadShortcuts() {

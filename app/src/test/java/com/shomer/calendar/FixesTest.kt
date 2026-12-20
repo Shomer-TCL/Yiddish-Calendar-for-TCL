@@ -41,6 +41,48 @@ class FixesTest {
     }
     private fun text(a: android.app.Activity, id: Int) = a.findViewById<TextView>(id).text.toString()
 
+    @Test fun zmanimWithNoRowsDoesNotAdvertiseOpenAndRecoversWhenRowsReturn() {
+        val prefs = Prefs(ctx)
+        prefs.zmHidden = Zmanim.ALL.map { it.id }.toSet()
+        val controller = Robolectric.buildActivity(ZmanimActivity::class.java,
+            Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup()
+        val activity = controller.get()
+        val scroll = activity.findViewById<View>(R.id.scroll)
+
+        assertEquals("", text(activity, R.id.skCenter))
+        assertEquals(activity.getString(R.string.sk_menu), text(activity, R.id.skLeft))
+        assertEquals(activity.getString(R.string.sk_back), text(activity, R.id.skRight))
+        assertTrue(scroll.isFocusable)
+
+        controller.pause()
+        prefs.zmHidden = emptySet()
+        controller.resume()
+        assertEquals(activity.getString(R.string.sk_open), text(activity, R.id.skCenter))
+        assertFalse(scroll.isFocusable)
+    }
+
+    @Test fun zmanimKeepsTheSameFocusedTimeWhenAnEarlierRowIsHidden() {
+        val prefs = Prefs(ctx).apply { zmHidden = emptySet() }
+        val items = Zmanim.forDay(prefs, jan21)
+        assertTrue(items.size >= 3)
+        val controller = Robolectric.buildActivity(ZmanimActivity::class.java,
+            Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup()
+        val activity = controller.get()
+        val rows = activity.findViewById<android.widget.LinearLayout>(R.id.rows)
+        val label = items[1].label
+        val target = (0 until rows.childCount).map { rows.getChildAt(it) }
+            .filterIsInstance<android.widget.LinearLayout>()
+            .first { it.isFocusable && (it.getChildAt(0) as? TextView)?.text?.toString() == label }
+        assertTrue(target.requestFocus())
+        assertTrue(target.isFocused)
+
+        controller.pause()
+        prefs.zmHidden = setOf(items.first().def.id)
+        controller.resume()
+        val focused = rows.findFocus() as android.widget.LinearLayout
+        assertEquals(label, (focused.getChildAt(0) as TextView).text.toString())
+    }
+
     // ---- 1. holiday labels always visible ----
     @Test fun shortHolidayLabelsFitAndCoverTheYear() {
         val l = luach()

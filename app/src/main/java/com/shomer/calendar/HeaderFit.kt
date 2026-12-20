@@ -111,15 +111,25 @@ object HeaderFit {
         if (avail <= 0f) {
             title.text = if (gregorian != null && gregorianOnStart == true) gregorian(gregorian, true) else header.start
             right.text = if (gregorian != null && gregorianOnStart == false) gregorian(gregorian, true) else header.end
-            if (parent.getTag(R.id.header) != true) {
-                parent.setTag(R.id.header, true)
+            val alreadyPosted = parent.getTag(R.id.header) is Runnable
+            // Before measurement, keep the newest header request, not the first one's text.
+            parent.setTag(R.id.header, Runnable {
+                if (parent.width > parent.paddingLeft + parent.paddingRight &&
+                    title.parent === parent && right.parent === parent
+                ) {
+                    apply(title, right, header, gregorian, gregorianOnStart, gapPx)
+                }
+            })
+            if (!alreadyPosted) {
                 parent.post {
-                    parent.setTag(R.id.header, false)
-                    if (parent.width > 0) apply(title, right, header, gregorian, gregorianOnStart, gapPx)
+                    val pending = parent.getTag(R.id.header) as? Runnable
+                    parent.setTag(R.id.header, null)
+                    pending?.run()
                 }
             }
             return
         }
+        parent.setTag(R.id.header, null)
         val fitted = layout(
             startText = header.start,
             endText = header.end,

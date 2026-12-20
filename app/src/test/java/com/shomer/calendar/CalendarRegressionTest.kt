@@ -92,14 +92,24 @@ class CalendarRegressionTest {
         val (_, p) = prefs()
         assertTrue(p.rtlGrid); assertTrue(p.hebrewMonths); assertTrue(p.showParsha)
         assertFalse(p.inIsrael); assertEquals(0, p.hebrewText)
-        assertEquals(1, p.theme)
-        p.theme = 0; assertEquals(0, p.theme)
+        assertEquals("Modern-1 starts in Dark", 0, p.theme)
         p.theme = 1; assertEquals(1, p.theme)
+        p.theme = 0; assertEquals(0, p.theme)
         p.hebrewText = 99; assertEquals(2, p.hebrewText)
         p.rtlGrid = false; assertFalse(p.rtlGrid)
         p.saveCalendarId = -2; assertEquals(-2L, p.saveCalendarId)
         p.ownEventIds = setOf("12", "14"); assertEquals(setOf("12", "14"), p.ownEventIds)
         p.bump(); assertEquals(1, p.revision)
+    }
+
+    @Test fun modernThemeMigrationRunsOnceAndKeepsLaterChoice() {
+        val (context, prefs) = prefs()
+        // Simulate a Light preference saved before the modern-1 migration.
+        prefs.theme = 1
+        assertEquals(0, prefs.theme)
+
+        prefs.theme = 1
+        assertEquals("Light survives reopening preferences", 1, Prefs(context).theme)
     }
 
     @Test fun screenshotShabbosIsHebrewInAllModes() {
@@ -138,6 +148,25 @@ class CalendarRegressionTest {
             TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
             assertEquals(LocalDate.of(2026,11,7), l.today(Instant.parse("2026-11-08T02:00:00Z")))
         } finally { TimeZone.setDefault(old) }
+    }
+
+    @Test fun selectedNightfallLocationDoesNotChangeFestivalRules() {
+        val (c, p) = prefs()
+        val l = Luach(c, p)
+        val instant = Instant.parse("2026-11-07T20:00:00Z")
+        p.zmPlace = Place("Tokyo", 35.6762, 139.6503, "Asia/Tokyo")
+        assertEquals("Tokyo", l.nightfallPlace().name)
+        val tokyoToday = l.today(instant)
+        p.inIsrael = true
+        assertEquals(tokyoToday, l.today(instant))
+        assertTrue(l.jc(tokyoToday).inIsrael)
+        p.nightfallLocation = NightfallLocation.BROOKLYN
+        assertEquals(LocalDate.of(2026, 11, 7), l.today(instant))
+        assertTrue(l.jc(l.today(instant)).inIsrael)
+        p.nightfallLocation = NightfallLocation.JERUSALEM
+        p.inIsrael = false
+        assertEquals(LocalDate.of(2026, 11, 8), l.today(instant))
+        assertFalse(l.jc(l.today(instant)).inIsrael)
     }
 
     private fun occurrences(anchor: String, rule: String?, from: String, to: String) =

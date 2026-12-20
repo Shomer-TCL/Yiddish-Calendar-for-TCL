@@ -23,7 +23,6 @@ import android.widget.Toast
 class SettingsActivity : BaseActivity() {
     private val rowList = mutableListOf<SettingRow>()
     private lateinit var scroll: ScrollView
-    private var calendars: List<EventRepository.Cal> = emptyList()
     private var focusIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,7 +33,6 @@ class SettingsActivity : BaseActivity() {
         findViewById<TextView>(R.id.hint).visibility = View.GONE
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
-        calendars = events.writableCalendars()
         val rows = findViewById<LinearLayout>(R.id.rows)
         rows.setPadding(0, dp(2f), 0, dp(10f))
 
@@ -54,10 +52,17 @@ class SettingsActivity : BaseActivity() {
                 relabel()
             }
             toggle(card, "In Israel", { prefs.inIsrael }) { prefs.inIsrael = !prefs.inIsrael }
-            toggle(
-                card, "Date at nightfall", { prefs.nightfall },
-                note = "Brooklyn or Jerusalem",
-            ) { prefs.nightfall = !prefs.nightfall }
+            toggle(card, "Date at nightfall", { prefs.nightfall }) { prefs.nightfall = !prefs.nightfall }
+            add(card, SettingRow(this, "Nightfall place", SettingRow.Kind.CHOICE, { luach.nightfallPlace().name }, onOk = {
+                KeyDialog(this).title("Nightfall place").choices(
+                    listOf("Use zmanim place", "Brooklyn", "Jerusalem"),
+                    prefs.nightfallLocation.ordinal,
+                    listOf("Uses the last saved place", "Fixed place", "Fixed place"),
+                ) { index ->
+                    prefs.nightfallLocation = NightfallLocation.entries[index]
+                    changed()
+                }.show()
+            }))
             toggle(card, "Show parsha", { prefs.showParsha }) { prefs.showParsha = !prefs.showParsha }
         }
 
@@ -74,6 +79,11 @@ class SettingsActivity : BaseActivity() {
 
         focusIndex = savedInstanceState?.getInt(KEY_FOCUS, 0)?.coerceIn(0, rowList.lastIndex) ?: 0
         rowList[focusIndex].view.requestFocus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        rowList.forEach { it.refresh() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -125,21 +135,35 @@ class SettingsActivity : BaseActivity() {
     /** Pick list of writable phone calendars, plus Automatic and This phone only. */
     private fun pickTarget() {
         if (!events.hasCalendarPermission()) {
-            androidx.core.app.ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), REQ_CAL)
+            KeyDialog(this).title("Save events to").choices(
+                listOf("This phone only", "Use phone calendar"),
+                0,
+                listOf("No permission needed", "Requires calendar access"),
+            ) { index ->
+                if (index == 0) {
+                    prefs.saveCalendarId = -2L
+                    changed()
+                } else {
+                    androidx.core.app.ActivityCompat.requestPermissions(
+                        this, arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR), REQ_CAL,
+                    )
+                }
+            }.show()
             return
         }
-        calendars = events.writableCalendars()
+        val calendars = events.writableCalendars()
         val ids = listOf(-1L) + calendars.map { it.id } + listOf(-2L)
         val names = listOf("Automatic") + calendars.map { it.name } + listOf("This phone only")
-        KeyDialog(this).title("Save events to").choices(names, ids.indexOf(prefs.saveCalendarId).coerceAtLeast(0)) { i ->
+        KeyDialog(this).title("Save events to").choices(names, ids.indexOf(prefs.saveCalendarId).takeIf { it >= 0 } ?: ids.lastIndex) { i ->
             prefs.saveCalendarId = ids[i]; changed()
         }.show()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Dpad.interruptForDirection(currentFocus, event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled) {
                 // One row per press; a section's text is never skipped, the page stops at both ends.
                 focusIndex = Dpad.stepRows(scroll, rowList.map { it.view }, focusIndex, code == KeyEvent.KEYCODE_DPAD_DOWN)
             }
@@ -148,7 +172,7 @@ class SettingsActivity : BaseActivity() {
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) return true
         // Escape hatch: 0 in Settings switches the language back to English.
         if (code == KeyEvent.KEYCODE_0) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && prefs.hebrewText != 0) {
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0 && prefs.hebrewText != 0) {
                 prefs.hebrewText = 0
                 Toast.makeText(this, "Language: English · שפראך: ענגליש", Toast.LENGTH_SHORT).show()
                 relabel()
@@ -160,8 +184,10 @@ class SettingsActivity : BaseActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_CAL) return
         val ok = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
-        if (requestCode == REQ_CAL && ok) { calendars = events.writableCalendars(); pickTarget() }
+        if (ok && events.hasCalendarPermission()) pickTarget()
+        else toast(tr("No calendar permission. Events can still be saved on this phone."))
         changed()
     }
 
