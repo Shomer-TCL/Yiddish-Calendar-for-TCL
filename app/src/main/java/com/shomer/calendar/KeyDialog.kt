@@ -70,7 +70,10 @@ class KeyDialog(private val act: BaseActivity) :
         window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window?.decorView?.applyUiDir(act.prefs.rtlGrid)
-        findViewById<View>(R.id.softBar)?.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        findViewById<View>(R.id.softBar)?.let { bar ->
+            bar.layoutDirection = View.LAYOUT_DIRECTION_LTR
+            window?.decorView?.let { guardDuplicateTclMenuBar(it, bar) }
+        }
         // Cap the list so a long pick list scrolls, while short menus wrap tightly above the bar.
         if (anchorLeft) {
             // Physical left (the Menu key is always the left key), whatever the text direction.

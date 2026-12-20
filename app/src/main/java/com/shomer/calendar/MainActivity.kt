@@ -49,6 +49,7 @@ class MainActivity : BaseActivity() {
     private var today: LocalDate = LocalDate.now()
     private var currentOffset = 0
     private var eventDays: Set<LocalDate> = emptySet()
+    private var eventDotsDeferred = false
     private var seenRevision = -1
     /** True when the visible page has 6 week rows: cells are ~29dp tall, so text steps down one size. */
     private var compact = false
@@ -74,7 +75,7 @@ class MainActivity : BaseActivity() {
     override fun onPause() {
         clockHandler.removeCallbacks(clockTick)
         // The release may be delivered to another screen after this activity pauses.
-        finishGridRepeat()
+        finishGridRepeat(reloadDots = false)
         super.onPause()
     }
 
@@ -173,8 +174,14 @@ class MainActivity : BaseActivity() {
     }
 
     private fun loadEventDots() {
+        eventDotsDeferred = false
         val (first, len) = pages.range(currentOffset)
         eventDays = runCatching { events.eventsBetween(first.minusDays(7), first.plusDays(len + 7L)).keys }.getOrDefault(emptySet())
+    }
+
+    private fun deferEventDots() {
+        eventDotsDeferred = true
+        eventDays = emptySet()
     }
 
     private fun updateTexts() {
@@ -224,7 +231,7 @@ class MainActivity : BaseActivity() {
             val oldOffset = currentOffset
             currentOffset = newOffset
             updateCompact()
-            loadEventDots()
+            if (repeating) deferEventDots() else loadEventDots()
             // Only the grid moves: one month away slides vertically (next month comes in from below,
             // previous from above), farther jumps (year, today, go to date) switch at once. The header,
             // weekday row and the info lines are separate views and just update in place below.
@@ -353,13 +360,14 @@ class MainActivity : BaseActivity() {
         if (isRepeatableNav(code)) finishGridRepeat()
     }
 
-    private fun finishGridRepeat() {
+    private fun finishGridRepeat(reloadDots: Boolean = true) {
         if (!keyHeldRepeating) return
         keyHeldRepeating = false
         selectionRing.hide()
         ringGliding = false
         cv.stopScroll()
         pendingMonthNotify = false
+        if (reloadDots && eventDotsDeferred) loadEventDots()
         cv.scrollToMonth(pages.keyOf(currentOffset))
         cv.notifyMonthChanged(pages.keyOf(currentOffset))
     }
@@ -605,7 +613,7 @@ class MainActivity : BaseActivity() {
                 currentOffset = nearest
                 selected = dest
                 updateCompact()
-                loadEventDots()
+                if (keyHeldRepeating) deferEventDots() else loadEventDots()
                 updateTexts()
             }
             cv.scrollToMonth(pages.keyOf(nearest))
