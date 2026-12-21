@@ -41,7 +41,13 @@ def key(code):
 
 
 def tree():
-    adb("shell", "uiautomator", "dump", "/sdcard/shomer-e2e.xml")
+    # Remove the old dump first: when uiautomator cannot get an idle screen it writes
+    # nothing, and reading the previous file would report a screen that is gone.
+    adb("shell", "rm", "-f", "/sdcard/shomer-e2e.xml")
+    out = adb("shell", "uiautomator", "dump", "/sdcard/shomer-e2e.xml")
+    if "dumped to" not in out:
+        print("uiautomator:", out[:200])
+        raise subprocess.CalledProcessError(1, "uiautomator dump", out)
     return list(ET.fromstring(adb("shell", "cat", "/sdcard/shomer-e2e.xml")).iter("node"))
 
 
