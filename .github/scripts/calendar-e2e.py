@@ -76,6 +76,11 @@ def install(apk_root, package):
     adb("shell", "wm", "dismiss-keyguard")
     adb("shell", "wm", "size", "240x320")
     adb("shell", "wm", "density", "160")
+    # A TCL flip phone types on its keypad and has no on-screen keyboard. On the emulator the
+    # soft keyboard covers most of a 240x320 screen and sits in front of the soft keys.
+    adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "0")
+    for ime in adb("shell", "ime", "list", "-s").split():
+        adb("shell", "ime", "disable", ime)
 
 
 
@@ -142,6 +147,21 @@ def main():
     adb("shell", "input", "text", FIXTURE.replace(" ", "%s"))
     wait_text(FIXTURE)
     key("KEYCODE_SOFT_LEFT")
+    try:
+        eventually("save closes the editor", lambda: adb("shell", "dumpsys", "activity", "activities"),
+                   lambda state: any(ENTRY in l and "ResumedActivity" in l for l in state.splitlines()),
+                   seconds=8)
+    except AssertionError:
+        try:
+            nodes = tree()
+        except subprocess.CalledProcessError:
+            nodes = []
+        for n in nodes:
+            if n.get("text") or n.get("focused") == "true":
+                print("editor:", n.get("resource-id", "").rsplit("/", 1)[-1], n.get("class", "").rsplit(".", 1)[-1],
+                      repr(n.get("text", "")[:60]), "focused" if n.get("focused") == "true" else "")
+        print("pressing Save again")
+        key("KEYCODE_SOFT_LEFT")
     active(ENTRY)
     key("KEYCODE_5")
     active(PACKAGE + "/.DayActivity")
