@@ -20,7 +20,8 @@ class AboutActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_day)
         setHeader("About")
-        setSoftKeys("Keys", "", getString(R.string.sk_back))
+        // The key-test screen is a developer tool: debug builds only.
+        setSoftKeys(if (BuildConfig.DEBUG) "Keys" else "", "", getString(R.string.sk_back))
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = true
         val content = findViewById<LinearLayout>(R.id.content)
@@ -84,6 +85,8 @@ class AboutActivity : BaseActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** Left soft key: key test, so testers can report what their phone's keys send. */
-    override fun onLeftSoft() = startActivity(android.content.Intent(this, KeyTestActivity::class.java))
+    /** Left soft key (debug builds): key test, so testers can report what their phone's keys send. */
+    override fun onLeftSoft() {
+        if (BuildConfig.DEBUG) startActivity(android.content.Intent(this, KeyTestActivity::class.java))
+    }
 }
