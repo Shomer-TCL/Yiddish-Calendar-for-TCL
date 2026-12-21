@@ -16,9 +16,9 @@ android {
     }
     buildTypes {
         release {
-            // First test build: no R8, so nothing reflective gets stripped. Signed afterwards with apksigner.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 + resource shrink for the 1 GB phone (zmanim is kept in proguard-rules.pro). Signed afterwards with apksigner.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signing: add a NEW throwaway key here later (never /workspace/hebcal/keystore).
         }
