@@ -102,15 +102,30 @@ def verify_no_private_data_grants():
         assert f"android.permission.{permission}: granted=true" not in report, permission
 
 
+def press_until(code, description, expected, tries=3):
+    # A key sent right after launch can reach the emulator before the grid's window has
+    # input focus and be dropped; press again only when the screen shows no change.
+    for attempt in range(tries):
+        key(code)
+        try:
+            return eventually(description, tree, expected, seconds=6 if attempt < tries - 1 else 30)
+        except AssertionError:
+            if attempt == tries - 1:
+                raise
+            focus = [l.strip()[:120] for l in adb("shell", "dumpsys", "window", "windows").splitlines()
+                     if "mCurrentFocus" in l]
+            print(code, "press", attempt + 1, "showed no change; focus:", focus[:1])
+
+
 def main():
     install("app/build/outputs/apk/debug", PACKAGE)
     launch()
     verify_no_private_data_grants()
     initial = current_date(eventually("selected date", tree, current_date))
-    key("KEYCODE_DPAD_DOWN")
-    eventually("date changes with D-pad", tree, lambda nodes: current_date(nodes) not in (None, initial))
-    key("KEYCODE_DPAD_UP")
-    eventually("D-pad returns to the first date", tree, lambda nodes: current_date(nodes) == initial)
+    press_until("KEYCODE_DPAD_DOWN", "date changes with D-pad",
+                lambda nodes: current_date(nodes) not in (None, initial))
+    press_until("KEYCODE_DPAD_UP", "D-pad returns to the first date",
+                lambda nodes: current_date(nodes) == initial)
 
     key("KEYCODE_SOFT_RIGHT")
     active(PACKAGE + "/.EditEventActivity")
