@@ -166,8 +166,15 @@ def main():
             print("log:", line[:200])
         print("tasks:", [l.strip()[:120] for l in adb("shell", "dumpsys", "activity", "activities").splitlines()
                          if "* Hist" in l or "Hist #" in l][:6])
-        print("pressing Save again")
-        key("KEYCODE_SOFT_LEFT")
+        typed = [n for n in nodes if n.get("class") == "android.widget.EditText"]
+        if typed and all(n.get("text") in ("", "Type a title") for n in typed):
+            # Seen on CI: the one "Add" press (adb sends DOWN and UP back to back) started the
+            # editor twice; the saved one closed and an empty second one is left. Leave it.
+            print("an empty second editor is open; pressing Back to leave it")
+            key("KEYCODE_BACK")
+        else:
+            print("pressing Save again")
+            key("KEYCODE_SOFT_LEFT")
     active(ENTRY)
     key("KEYCODE_5")
     active(PACKAGE + "/.DayActivity")
