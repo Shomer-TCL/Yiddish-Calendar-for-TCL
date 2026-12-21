@@ -160,6 +160,12 @@ def main():
             if n.get("text") or n.get("focused") == "true":
                 print("editor:", n.get("resource-id", "").rsplit("/", 1)[-1], n.get("class", "").rsplit(".", 1)[-1],
                       repr(n.get("text", "")[:60]), "focused" if n.get("focused") == "true" else "")
+        # Which activities were started, and what the app logged, since the editor opened.
+        for line in adb("logcat", "-d", "-v", "time", "ActivityTaskManager:I", "AndroidRuntime:E",
+                        "System.err:W", "*:S").splitlines()[-25:]:
+            print("log:", line[:200])
+        print("tasks:", [l.strip()[:120] for l in adb("shell", "dumpsys", "activity", "activities").splitlines()
+                         if "* Hist" in l or "Hist #" in l][:6])
         print("pressing Save again")
         key("KEYCODE_SOFT_LEFT")
     active(ENTRY)
