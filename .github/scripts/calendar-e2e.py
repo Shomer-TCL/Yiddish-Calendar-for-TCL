@@ -21,6 +21,18 @@ def eventually(description, get, expected, seconds=30):
         except (subprocess.CalledProcessError, ET.ParseError):
             pass
         time.sleep(0.25)
+    # The emulator holds only synthetic data: show what it displayed to make a miss readable.
+    if isinstance(last, list):
+        for n in last:
+            if n.get("text") or n.get("content-desc") or n.get("focused") == "true":
+                print("screen:", n.get("package"), n.get("resource-id", "").rsplit("/", 1)[-1],
+                      repr(n.get("text", "")[:60]), repr(n.get("content-desc", "")[:40]),
+                      "focused" if n.get("focused") == "true" else "")
+    try:
+        print("resumed:", [l.strip() for l in adb("shell", "dumpsys", "activity", "activities").splitlines()
+                           if "ResumedActivity" in l][:2])
+    except Exception:
+        pass
     raise AssertionError(f"Did not observe {description}")
 
 
