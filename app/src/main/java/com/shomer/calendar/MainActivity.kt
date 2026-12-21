@@ -52,6 +52,9 @@ class MainActivity : BaseActivity() {
     /** Calendar-provider and SQLite reads for the dots run here, one at a time, off the UI thread. */
     private val dotsExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var dotsGeneration = 0
+    private val a11y by lazy {
+        getSystemService(ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+    }
     private var eventDotsDeferred = false
     private var seenRevision = -1
     /** True when the visible page has 6 week rows: cells are ~29dp tall, so text steps down one size. */
@@ -716,7 +719,9 @@ class MainActivity : BaseActivity() {
             v.eventDot = date in eventDays
             v.compact = compact
             v.rtl = prefs.rtlGrid
-            v.contentDescription = luach.fullHebrewDate(date) + ", " + luach.dayTitle(date)
+            // Spoken label only when a screen reader is on; it costs two calendar lookups per cell.
+            v.contentDescription =
+                if (a11y.isEnabled) luach.fullHebrewDate(date) + ", " + luach.dayTitle(date) else null
             // Touch: tap a day to select it, tap the selected day again to open it. Long-press opens
             // Add event for that day. Listeners are set once in DayContainer so bind stays allocation-light.
             v.invalidate()
