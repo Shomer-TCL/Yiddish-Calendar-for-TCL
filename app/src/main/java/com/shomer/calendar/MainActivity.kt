@@ -49,6 +49,9 @@ class MainActivity : BaseActivity() {
     private var today: LocalDate = LocalDate.now()
     private var currentOffset = 0
     private var eventDays: Set<LocalDate> = emptySet()
+    /** Calendar-provider and SQLite reads for the dots run here, one at a time, off the UI thread. */
+    private val dotsExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var dotsGeneration = 0
     private var eventDotsDeferred = false
     private var seenRevision = -1
     /** True when the visible page has 6 week rows: cells are ~29dp tall, so text steps down one size. */
@@ -176,12 +179,33 @@ class MainActivity : BaseActivity() {
     private fun loadEventDots() {
         eventDotsDeferred = false
         val (first, len) = pages.range(currentOffset)
-        eventDays = runCatching { events.eventsBetween(first.minusDays(7), first.plusDays(len + 7L)).keys }.getOrDefault(emptySet())
+        val from = first.minusDays(7)
+        val to = first.plusDays(len + 7L)
+        val generation = ++dotsGeneration
+        try {
+            dotsExecutor.execute {
+                val days = runCatching { events.eventsBetween(from, to).keys }.getOrDefault(emptySet())
+                runOnUiThread {
+                    if (generation != dotsGeneration || isDestroyed) return@runOnUiThread
+                    eventDays = days
+                    // A month snap in flight rebinds the month itself when it settles.
+                    if (!pendingMonthNotify) cv.notifyMonthChanged(pages.keyOf(currentOffset))
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+        }
     }
 
     private fun deferEventDots() {
         eventDotsDeferred = true
+        dotsGeneration++
         eventDays = emptySet()
+    }
+
+    override fun onDestroy() {
+        dotsGeneration++
+        dotsExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun updateTexts() {
