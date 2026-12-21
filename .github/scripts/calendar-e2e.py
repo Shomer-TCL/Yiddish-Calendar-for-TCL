@@ -79,10 +79,15 @@ FIXTURE = "CI local event"
 
 
 def current_date(nodes):
+    # statusTitle is only the weekday, which a one-week D-pad step keeps; statusSub holds the date.
+    parts = {}
     for node in nodes:
-        if node.get("resource-id", "").endswith(":id/statusTitle"):
-            return node.get("text")
-    return None
+        for name in ("statusTitle", "statusSub"):
+            if node.get("resource-id", "").endswith(":id/" + name):
+                parts[name] = node.get("text")
+    if not parts.get("statusSub"):
+        return None
+    return (parts.get("statusTitle"), parts["statusSub"])
 
 
 def launch():
