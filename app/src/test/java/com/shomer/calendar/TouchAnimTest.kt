@@ -10,6 +10,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.kizitonwose.calendar.view.CalendarView
@@ -43,6 +44,8 @@ class TouchAnimTest {
     @After fun resetMotion() { Motion.overrideEnabled = null }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun screenReaderOn() =
+        shadowOf(ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager).setEnabled(true)
     private fun main(): MainActivity = Robolectric.buildActivity(
         MainActivity::class.java,
         Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 1, 21).toEpochDay()),
@@ -229,6 +232,7 @@ class TouchAnimTest {
 
     // ---- 4. long-press adds an event for that day; Add key is unchanged ----
     @Test fun longPressDayOpensAddEventForThatDay() {
+        screenReaderOn() // day cells carry their spoken date only while a screen reader is on
         val a = main()
         val start = LocalDate.of(2027, 1, 21)
         val cells = views(a.window.decorView).filterIsInstance<DayCellView>().filter { it.isShown && it.mainColor == a.palette.text }

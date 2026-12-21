@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
@@ -36,6 +37,8 @@ class TouchTest {
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun screenReaderOn() =
+        shadowOf(ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager).setEnabled(true)
     private fun main(): MainActivity = Robolectric.buildActivity(MainActivity::class.java,
         Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 1, 21).toEpochDay())).setup().get()
     private fun started(a: Activity) = shadowOf(a).nextStartedActivity?.component?.className
@@ -116,6 +119,7 @@ class TouchTest {
     }
 
     @Test fun dayCellTapSelectsThenOpens() {
+        screenReaderOn() // day cells carry their spoken date only while a screen reader is on
         val a = main(); val root = a.window.decorView
         val before = a.findViewById<TextView>(R.id.statusTitle).text.toString()
         val cells = views(root).filterIsInstance<DayCellView>().filter { it.isShown && it.mainColor == a.palette.text }
