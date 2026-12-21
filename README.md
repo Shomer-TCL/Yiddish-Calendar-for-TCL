@@ -6,7 +6,7 @@ There are no ads, and the app does not use the internet. Calendar permission is 
 
 Editable events in the phone calendar can be deleted in the app after confirmation and a fresh match of the selected event and calendar access. Read-only events cannot be deleted. Deletions from synced calendars can also sync to the account.
 
-This is version 0.3.0-modern1 (package `com.shomer.calendar`). It runs on Android 5.0 and up, and it targets Android 11.
+This is version 0.1.0 (package `com.shomer.calendar`). It runs on Android 5.0 and up, and it targets Android 11.
 
 ## Features
 

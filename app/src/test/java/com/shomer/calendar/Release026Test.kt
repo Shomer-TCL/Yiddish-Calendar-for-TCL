@@ -74,9 +74,9 @@ class Release026Test {
         } as android.view.ViewGroup
 
     // ---- version ----
-    @Test fun versionIs026OrLater() {
-        assertTrue(BuildConfig.VERSION_CODE >= 11)
-        assertTrue(BuildConfig.VERSION_NAME >= "0.2.6")
+    @Test fun versionIs010OrLater() {
+        assertTrue(BuildConfig.VERSION_CODE >= 1)
+        assertTrue(BuildConfig.VERSION_NAME >= "0.1.0")
     }
 
     // ---- 1. RTL follows Hebrew months, then the RTL row is a manual override ----
