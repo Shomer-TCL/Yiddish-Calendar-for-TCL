@@ -200,4 +200,37 @@ class FixesTest {
         }
         assertEquals(6, toggles) // Dark theme, Right-to-left, Hebrew months, In Israel, Date at nightfall, Show parsha
     }
+    /** Zmanim header card: the value sits at the far end of its row, apart from its label, in LTR and RTL. */
+    @Test fun zmanimPlaceValueKeepsClearOfItsLabelInBothDirections() {
+        for (rtl in listOf(false, true)) {
+            val prefs = Prefs(ctx)
+            prefs.rtlGrid = rtl
+            prefs.zmShowPlace = true
+            val a = Robolectric.buildActivity(ZmanimActivity::class.java,
+                Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
+            shadowOf(Looper.getMainLooper()).idle()
+            val name = prefs.zmPlace.name
+            fun find(v: View): TextView? = when (v) {
+                is TextView -> v.takeIf { it.text.toString() == name }
+                is android.view.ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
+                else -> null
+            }
+            val value = find(a.window.decorView)!!
+            val row = value.parent as android.widget.LinearLayout
+            val label = row.getChildAt(0) as TextView
+            assertNotSame(label, value)
+            assertEquals(View.TEXT_ALIGNMENT_VIEW_END, value.textAlignment)
+            assertTrue("gap on the label side", value.paddingStart > 0 && value.paddingEnd == 0)
+            if (rtl) {
+                assertEquals(View.LAYOUT_DIRECTION_RTL, row.layoutDirection)
+                assertTrue("value left of the label", value.right <= label.left)
+                assertTrue("value at the far (left) end", value.layout.getLineLeft(0) <= 1f)
+            } else {
+                assertEquals(View.LAYOUT_DIRECTION_LTR, row.layoutDirection)
+                assertTrue("value right of the label", value.left >= label.right)
+                assertTrue("value at the far (right) end",
+                    value.layout.getLineRight(0) >= value.width - value.paddingLeft - value.paddingRight - 1f)
+            }
+        }
+    }
 }

@@ -128,7 +128,7 @@ class ZmanimActivity : BaseActivity() {
             text = Zmanim.format(prefs, item.time, item.def.late); textSize = 14f; setTextColor(palette.text)
             setTypeface(typeface, Typeface.BOLD)
             textDirection = View.TEXT_DIRECTION_LTR
-            setPadding(dp(8f), 0, 0, 0)
+            setPaddingRelative(dp(8f), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         })
         val me = this
@@ -152,15 +152,18 @@ class ZmanimActivity : BaseActivity() {
     private fun line(a: String, b: String, color: Int, size: Float) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         isFocusable = false
-        setPadding(dp(12f), dp(2f), dp(12f), dp(2f))
+        setPaddingRelative(dp(12f), dp(2f), dp(12f), dp(2f))
         addView(AppCompatTextView(this@ZmanimActivity).apply {
             text = a; textSize = size; setTextColor(color); applyBidi()
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         })
         if (b.isNotEmpty()) addView(AppCompatTextView(this@ZmanimActivity).apply {
             text = b; textSize = size; setTextColor(color); maxLines = 2
-            textDirection = View.TEXT_DIRECTION_FIRST_STRONG; gravity = Gravity.END
-            setPadding(dp(8f), 0, 0, 0)
+            // Value at the far end of the row in both directions (RTL: left, LTR: right), whatever the
+            // value's own language; the gap is on the label side. gravity=END followed the value's text
+            // direction, so an English value in an RTL row sat right against its label ("...Park)Place").
+            textDirection = View.TEXT_DIRECTION_FIRST_STRONG; textAlignment = View.TEXT_ALIGNMENT_VIEW_END
+            setPaddingRelative(dp(8f), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
     }
