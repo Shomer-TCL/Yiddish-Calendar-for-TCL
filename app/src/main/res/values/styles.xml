@@ -20,7 +20,7 @@
         <item name="ycHeaderText">#FFFFFF</item>
         <item name="android:windowBackground">#0B0E13</item>
         <item name="android:statusBarColor">#0B0E13</item>
-        <item name="android:navigationBarColor">#0B0E13</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:textColor">#F2F4F7</item>
         <item name="colorAccent">#3D8BFF</item>
         <item name="android:textCursorDrawable">@null</item>
@@ -49,7 +49,7 @@
         <item name="ycHeaderText">#FFFFFF</item>
         <item name="android:windowBackground">#F3F5F7</item>
         <item name="android:statusBarColor">#2F6FD6</item>
-        <item name="android:navigationBarColor">#E4E7EC</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:textColor">#1A1E24</item>
         <item name="colorAccent">#1F5AB5</item>
         <item name="android:textCursorDrawable">@null</item>

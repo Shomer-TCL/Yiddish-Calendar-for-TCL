@@ -62,6 +62,7 @@ abstract class BaseActivity : AppCompatActivity() {
         setTheme(if (prefs.theme == 1) R.style.Theme_YC_Light else R.style.Theme_YC_Dark)
         if (android.os.Build.VERSION.SDK_INT < 26) theme.applyStyle(R.style.YC_SystemFont, true)
         themeRev = prefs.theme
+        TclMenuBar.beforeContent(this) // TCL soft-key strip off (see CalendarApp), before any content
         super.onCreate(savedInstanceState)
         palette = Palette(this)
         luach = Luach(this, prefs)
