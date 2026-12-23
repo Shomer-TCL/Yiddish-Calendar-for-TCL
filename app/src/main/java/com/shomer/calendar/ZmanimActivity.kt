@@ -36,7 +36,9 @@ class ZmanimActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        date = LocalDate.ofEpochDay(savedInstanceState?.getLong(EXTRA_DATE) ?: intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay()))
+        // Also opened by the launcher's zmanim card (action com.shomer.calendar.action.ZMANIM): an odd date falls back to today.
+        val asked = savedInstanceState?.getLong(EXTRA_DATE) ?: intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay())
+        date = LocalDate.ofEpochDay(if (asked in -200_000L..200_000L) asked else LocalDate.now().toEpochDay())
         index = savedInstanceState?.getInt(STATE_FOCUS_INDEX)?.coerceAtLeast(0) ?: 0
         restoredFocusId = savedInstanceState?.getString(STATE_FOCUS_ID)
         scroll = findViewById(R.id.scroll)

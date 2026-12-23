@@ -11,6 +11,13 @@
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- The Shomer launcher's home card reads today's zmanim (ZmanimProvider). Signature level: only apps
+         signed with this app's certificate get it; nothing else can read the place or the times. -->
+    <permission
+        android:name="com.shomer.calendar.permission.READ_ZMANIM"
+        android:label="Read the Calendar's zmanim"
+        android:protectionLevel="signature" />
+
     <application
         android:name=".CalendarApp"
         android:allowBackup="true"
@@ -39,8 +46,19 @@
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".HelpActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".ZmanimActivity" android:exported="false" android:screenOrientation="portrait" />
+        <!-- Exported for the launcher's zmanim card (OK opens this screen); it shows only zmanim, no events. -->
+        <activity android:name=".ZmanimActivity" android:exported="true" android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="com.shomer.calendar.action.ZMANIM" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity android:name=".ZmanimSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".KeyTestActivity" android:exported="false" android:screenOrientation="portrait" />
+        <provider
+            android:name=".ZmanimProvider"
+            android:authorities="com.shomer.calendar.zmanim"
+            android:exported="true"
+            android:permission="com.shomer.calendar.permission.READ_ZMANIM" />
     </application>
 </manifest>
