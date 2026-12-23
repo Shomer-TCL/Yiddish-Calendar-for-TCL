@@ -95,6 +95,19 @@ class ZmanimProviderTest {
         assertTrue(rows(query("date/$friday")).all { it["place_name"] == "GPS 31.7683, 35.2137" })
     }
 
+    @Test fun placeRowTellsWhichLanguageTheZmanNamesAreIn() {
+        val prefs = Prefs(ctx)
+        fun he() = rows(query("place")).single()["names_he"]
+        prefs.zmNames = 2; prefs.hebrewText = 2
+        assertEquals("English chosen for zmanim wins over a Hebrew calendar", "0", he())
+        prefs.zmNames = 1; prefs.hebrewText = 0
+        assertEquals("1", he())
+        prefs.zmNames = 0
+        assertEquals("follows the language", "0", he())
+        prefs.hebrewText = 1
+        assertEquals("1", he())
+    }
+
     @Test fun todayIsThePhonesDateAndNothingEnabledGivesNoRows() {
         val today = rows(query("today"))
         assertTrue(today.isNotEmpty())

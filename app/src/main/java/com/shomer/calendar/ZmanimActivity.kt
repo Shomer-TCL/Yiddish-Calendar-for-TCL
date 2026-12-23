@@ -111,8 +111,10 @@ class ZmanimActivity : BaseActivity() {
         } else scroll.requestFocus()
     }
 
+    /** The name reads from its own side of the row and the time sits at the far end, bold: never "9:30AMSunset". */
     private fun zmanRow(item: Zmanim.Item): View = LinearLayout(this).apply {
         tag = item.def.id
+        layoutDirection = if (startsRtl(item.label)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         isFocusable = true
@@ -123,14 +125,14 @@ class ZmanimActivity : BaseActivity() {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .also { it.setMargins(dp(6f), dp(1f), dp(6f), 0) }
         addView(AppCompatTextView(this@ZmanimActivity).apply {
-            text = item.label; textSize = 14f; setTextColor(palette.text); maxLines = 2; applyBidi()
+            text = item.label; textSize = 14f; setTextColor(palette.sub); maxLines = 2; applyBidi()
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         addView(AppCompatTextView(this@ZmanimActivity).apply {
-            text = Zmanim.format(prefs, item.time, item.def.late); textSize = 14f; setTextColor(palette.text)
-            setTypeface(typeface, Typeface.BOLD)
+            text = Zmanim.format(prefs, item.time, item.def.late); textSize = 15f; setTextColor(palette.text)
+            setTypeface(typeface, Typeface.BOLD); maxLines = 1
             textDirection = View.TEXT_DIRECTION_LTR
-            setPaddingRelative(dp(8f), 0, 0, 0)
+            setPaddingRelative(dp(12f), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         })
         val me = this

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Exercise the built Android APK on a disposable emulator."""
+import os
+import re
 import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -156,6 +159,71 @@ def verify_zmanim_for_launcher():
     assert "place_set=0" in place, place  # fresh install: no place chosen yet
 
 
+def set_prefs(**values):
+    """Write the app's own settings file as root (values: bool or int), as its settings screen would."""
+    path = f"/data/data/{PACKAGE}/shared_prefs/yc_prefs.xml"
+    adb("shell", "am", "force-stop", PACKAGE)
+    r = subprocess.run(["adb", "shell", "cat", path], capture_output=True, text=True, timeout=45)
+    root = ET.fromstring(r.stdout) if r.returncode == 0 and "<map" in r.stdout else ET.Element("map")
+    for name, value in values.items():
+        for old in [e for e in root if e.get("name") == name]:
+            root.remove(old)
+        kind = "boolean" if isinstance(value, bool) else "int"
+        ET.SubElement(root, kind, name=name, value=str(value).lower())
+    local = Path(tempfile.mkdtemp()) / "yc_prefs.xml"
+    local.write_bytes(b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(root))
+    owner = adb("shell", "stat", "-c", "%u", f"/data/data/{PACKAGE}").strip()
+    adb("shell", "mkdir", "-p", os.path.dirname(path))
+    adb("push", str(local), path)
+    adb("shell", "chown", "-R", f"{owner}:{owner}", os.path.dirname(path))
+    adb("shell", "restorecon", "-R", os.path.dirname(path))
+
+
+def shot(name):
+    out = Path(os.environ.get("SHOTS", "shots"))
+    out.mkdir(parents=True, exist_ok=True)
+    data = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=45).stdout
+    (out / f"{name}.png").write_bytes(data)
+
+
+def bounds(node):
+    return [int(v) for v in re.findall(r"-?\d+", node.get("bounds"))]
+
+
+def verify_names_and_times_apart():
+    """English and Hebrew zman names, in both layout directions: name and time never touch."""
+    if adb("shell", "id", "-u").strip() != "0":
+        print("no root: names and times not checked on screen")
+        return
+    for names, language in ((2, "english"), (1, "hebrew")):
+        for rtl in (True, False):
+            set_prefs(zm_names=names, rtl_grid=rtl, hebrew_text=0)
+            assert f"names_he={1 if names == 1 else 0}" in content_query("place"), content_query("place")
+            adb("shell", "am", "start", "-W", "-a", "com.shomer.calendar.action.ZMANIM", "-p", PACKAGE)
+            active(PACKAGE + "/.ZmanimActivity")
+            nodes = eventually("zman times", tree, lambda ns: any(re.fullmatch(r"\d+:\d\d [AP]M", n.get("text", "")) for n in ns))
+            rows = 0
+            for name, at in zip(nodes, nodes[1:]):
+                if not re.fullmatch(r"\d+:\d\d [AP]M", at.get("text", "")) or not name.get("text"):
+                    continue
+                n, t = bounds(name), bounds(at)
+                assert n[2] <= t[0] or t[2] <= n[0], (name.get("text"), n, at.get("text"), t)
+                rows += 1
+            assert rows >= 2, rows
+            tag = f"{language}-{'rtl' if rtl else 'ltr'}"
+            shot("zmanim-" + tag)
+            key("KEYCODE_DPAD_DOWN"); key("KEYCODE_DPAD_DOWN"); key("KEYCODE_DPAD_DOWN")
+            time.sleep(1)
+            shot("zmanim-down-" + tag)
+            adb("shell", "am", "force-stop", PACKAGE)
+            launch()
+            key("KEYCODE_5")
+            active(PACKAGE + "/.DayActivity")
+            time.sleep(1)
+            shot("day-" + tag)
+    print("zman names and times stand apart in English and Hebrew, right-to-left and left-to-right")
+
+
 def press_until(code, description, expected, tries=3):
     # A key sent right after launch can reach the emulator before the grid's window has
     # input focus and be dropped; press again only when the screen shows no change.
@@ -235,6 +303,7 @@ def main():
     print("Calendar Android 11 date navigation and synthetic local event persistence passed")
     verify_zmanim_for_launcher()
     print("Calendar zmanim provider for the launcher card passed")
+    verify_names_and_times_apart()
 
 
 if __name__ == "__main__":

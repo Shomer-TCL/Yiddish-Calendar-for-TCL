@@ -19,6 +19,7 @@ import java.time.LocalDate
  *
  * Zman rows are exactly the ones Settings → Zmanim → Times shown leaves on, in the order of the zmanim screen,
  * with its names, place, elevation, candle-lighting and havdalah choices and its time format.
+ * The place row's names_he tells which language the zman names are in (1 Hebrew, 0 English), so the card can match.
  * Observers of [CONTENT_URI] (with descendants) hear every change to the zmanim settings (see CalendarApp).
  */
 class ZmanimProvider : ContentProvider() {
@@ -28,7 +29,7 @@ class ZmanimProvider : ContentProvider() {
         val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY")
 
         val ZMAN_COLUMNS = arrayOf("key", "label", "time_millis", "time_text", "late", "grp", "date", "place_name")
-        val PLACE_COLUMNS = arrayOf("place_name", "place_set", "lat", "lon", "tz", "elevation", "source")
+        val PLACE_COLUMNS = arrayOf("place_name", "place_set", "lat", "lon", "tz", "elevation", "source", "names_he")
 
         private const val PLACE = 1
         private const val TODAY = 2
@@ -65,6 +66,7 @@ class ZmanimProvider : ContentProvider() {
             val p = prefs.zmPlace
             c.addRow(arrayOf<Any?>(
                 p.name, if (prefs.chosenZmanimPlace != null) 1 else 0, p.lat, p.lon, p.tz, prefs.zmElevation, prefs.zmSource,
+                if (Zmanim.hebrewNames(prefs)) 1 else 0,
             ))
             return c
         }

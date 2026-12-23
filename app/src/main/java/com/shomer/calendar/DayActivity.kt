@@ -4,6 +4,10 @@ import androidx.appcompat.widget.AppCompatTextView
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -126,11 +130,11 @@ class DayActivity : BaseActivity() {
         val items = runCatching { Zmanim.forDay(prefs, date, all = true) }.getOrNull() ?: return null
         val he = Zmanim.hebrewNames(prefs) || prefs.hebrewText >= 2
         fun t(id: String) = items.firstOrNull { it.def.id == id }?.let { Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
-        val parts = mutableListOf<String>()
-        t("sunrise")?.let { parts += (if (he) "נץ " else "Sunrise ") + it }
-        t("sunset")?.let { parts += (if (he) "שקיעה " else "Sunset ") + it }
-        items.firstOrNull { it.def.id == "candles" }?.let { parts += (if (he) "נרות " else "Candles ") + Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
-        items.firstOrNull { it.def.id == "havdalah" }?.let { parts += (if (he) "מוצאי " else "Ends ") + Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        val parts = mutableListOf<Pair<String, String>>() // name, time
+        t("sunrise")?.let { parts += (if (he) "נץ" else "Sunrise") to it }
+        t("sunset")?.let { parts += (if (he) "שקיעה" else "Sunset") to it }
+        items.firstOrNull { it.def.id == "candles" }?.let { parts += (if (he) "נרות" else "Candles") to Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        items.firstOrNull { it.def.id == "havdalah" }?.let { parts += (if (he) "מוצאי" else "Ends") to Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = true
@@ -145,8 +149,7 @@ class DayActivity : BaseActivity() {
                 setTextColor(palette.text); applyBidi()
             })
             addView(AppCompatTextView(this@DayActivity).apply {
-                // Each part keeps its own direction, so "נץ 6:59 AM" never gets its time flipped.
-                text = parts.joinToString(" · ") { bidiIsolate(it) }
+                text = nameAndTimeLine(parts)
                 textSize = 12f; setTextColor(palette.sub); maxLines = 2; applyBidi()
             })
             val me = this
@@ -156,6 +159,22 @@ class DayActivity : BaseActivity() {
             setOnClickListener { openZmanim() }
             // Act on OK's UP only after its DOWN reached this row, so the OK press that opened the day does not open Zmanim.
             Dpad.installOkPress(this, onClick = { openZmanim() })
+        }
+    }
+
+    /**
+     * "Sunrise  6:59 AM · Sunset  4:34 PM" with the times bold and brighter than the names. Each part keeps its own
+     * direction and each time reads left to right, so "נץ  6:59 AM" never gets its time flipped.
+     */
+    private fun nameAndTimeLine(parts: List<Pair<String, String>>): CharSequence = SpannableStringBuilder().apply {
+        for ((name, time) in parts) {
+            if (isNotEmpty()) append(" · ")
+            append('\u2068').append(name).append("\u00A0\u00A0\u2066")
+            val from = length
+            append(time.replace(' ', '\u00A0'))
+            setSpan(StyleSpan(Typeface.BOLD), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(palette.text), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append("\u2069\u2069")
         }
     }
 

@@ -233,4 +233,28 @@ class FixesTest {
             }
         }
     }
+
+    /** English names: the name at the left, the time at the right, bold, never touching. Hebrew names: mirrored. */
+    @Test fun zmanNameAndTimeAreApartAndTheTimeIsBoldInBothLanguagesAndDirections() {
+        for (rtl in listOf(false, true)) for (names in listOf(1, 2)) {
+            val prefs = Prefs(ctx)
+            prefs.rtlGrid = rtl; prefs.zmNames = names; prefs.zmHidden = emptySet()
+            val a = Robolectric.buildActivity(ZmanimActivity::class.java,
+                Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
+            shadowOf(Looper.getMainLooper()).idle()
+            val rows = a.findViewById<android.widget.LinearLayout>(R.id.rows)
+            val zmanim = (0 until rows.childCount).map { rows.getChildAt(it) }
+                .filterIsInstance<android.widget.LinearLayout>().filter { it.isFocusable && it.childCount == 2 }
+            assertTrue(zmanim.size >= 5)
+            for (row in zmanim) {
+                val name = row.getChildAt(0) as TextView
+                val time = row.getChildAt(1) as TextView
+                val what = "${name.text} ${time.text}"
+                assertTrue(what, time.typeface.isBold)
+                assertFalse(what, name.typeface?.isBold == true)
+                assertTrue(what, time.paddingStart > 0)
+                if (names == 2) assertTrue(what, name.right <= time.left) else assertTrue(what, time.right <= name.left)
+            }
+        }
+    }
 }
