@@ -7,7 +7,7 @@ package com.shomer.calendar
 object Ui {
     private val HE = mapOf(
         // soft keys
-        "Menu" to "תפריט", "Open" to "פתח", "Add" to "הוסף", "Back" to "צוריק", "Save" to "שמור",
+        "Menu" to "תפריט", "Open" to "פתח", "Add" to "הוסף", "Back" to "צוריק", "Close" to "מאך צו", "Save" to "שמור",
         "Change" to "שנה", "Edit" to "ערוך", "Select" to "בחר", "Go" to "גיי", "Delete" to "מחק",
         // screens and menu
         "Settings" to "הגדרות", "New event" to "נייע געשעעניש", "Events" to "געשעענישן",

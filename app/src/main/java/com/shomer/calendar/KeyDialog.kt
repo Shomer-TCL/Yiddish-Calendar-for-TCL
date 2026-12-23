@@ -198,10 +198,12 @@ class KeyDialog(private val act: BaseActivity) :
             onInput != null -> act.tr(act.getString(R.string.sk_go))
             else -> ""
         }
-        BaseActivity.bindBar(findViewById(R.id.softBar), leftLabel, center, right)
+        // The left soft key always does something here (its action, or close), so it always has a label.
+        val left = leftLabel.ifEmpty { act.tr(act.getString(R.string.sk_close)) }
+        BaseActivity.bindBar(findViewById(R.id.softBar), left, center, right)
         // Touch: tapping a bar label = pressing its key (same code path as the keys).
         BaseActivity.bindBarTaps(findViewById(R.id.softBar),
-            left = if (leftLabel.isEmpty()) null else ({ BaseActivity.pressKey(this::dispatchKeyEvent, KeyEvent.KEYCODE_SOFT_LEFT) }),
+            left = { BaseActivity.pressKey(this::dispatchKeyEvent, KeyEvent.KEYCODE_SOFT_LEFT) },
             center = if (center.isEmpty()) null else ({ BaseActivity.pressKey(this::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER) }),
             right = { BaseActivity.pressKey(this::dispatchKeyEvent, KeyEvent.KEYCODE_SOFT_RIGHT) })
         (input ?: body.getChildAt(paras.size + lines.size + checked.coerceAtLeast(0)))?.requestFocus()

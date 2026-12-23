@@ -215,6 +215,8 @@ class Release025Test {
         // the bar shows Select in the middle and Back on the right
         assertEquals("Select", root.findViewById<TextView>(R.id.skCenter).text.toString())
         assertEquals("Back", root.findViewById<TextView>(R.id.skRight).text.toString())
+        // the Menu key closes the menu again, and says so
+        assertEquals("Close", root.findViewById<TextView>(R.id.skLeft).text.toString())
         assertEquals(listOf("Today", "Go to date", "Add event", "Settings", "Help"),
             texts(body).filter { it.length > 1 })
         d.dismiss()
