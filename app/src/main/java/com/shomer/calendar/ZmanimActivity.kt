@@ -132,7 +132,8 @@ class ZmanimActivity : BaseActivity() {
             text = Zmanim.format(prefs, item.time, item.def.late); textSize = 15f; setTextColor(palette.text)
             setTypeface(typeface, Typeface.BOLD); maxLines = 1
             textDirection = View.TEXT_DIRECTION_LTR
-            setPaddingRelative(dp(12f), 0, 0, 0)
+            // The gap goes on the name's side, set outright: a start padding stayed on the left in Hebrew rows.
+            if (startsRtl(item.label)) setPadding(0, 0, dp(12f), 0) else setPadding(dp(12f), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         })
         val me = this
