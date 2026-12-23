@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Yiddish Calendar</string>
+    <string name="app_name">Calendar</string>
     <string name="sk_menu">Menu</string>
     <string name="sk_open">Open</string>
     <string name="sk_add">Add</string>
