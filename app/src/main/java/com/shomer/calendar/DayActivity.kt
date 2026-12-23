@@ -163,18 +163,19 @@ class DayActivity : BaseActivity() {
     }
 
     /**
-     * "Sunrise  6:59 AM · Sunset  4:34 PM" with the times bold and brighter than the names. Each part keeps its own
-     * direction and each time reads left to right, so "נץ  6:59 AM" never gets its time flipped.
+     * "Sunrise  6:59 AM · Sunset  4:34 PM" with the times bold and brighter than the names. The whole line reads
+     * in the names' own direction (its first letter decides, so no name sits inside an isolate): in the phone's direction
+     * an English line on a right-to-left phone came out as "4:34 PMSunset". Each time always reads left to right.
      */
     private fun nameAndTimeLine(parts: List<Pair<String, String>>): CharSequence = SpannableStringBuilder().apply {
         for ((name, time) in parts) {
             if (isNotEmpty()) append(" · ")
-            append('\u2068').append(name).append("\u00A0\u00A0\u2066")
+            append(name).append("\u00A0\u00A0\u2066")
             val from = length
             append(time.replace(' ', '\u00A0'))
             setSpan(StyleSpan(Typeface.BOLD), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(ForegroundColorSpan(palette.text), from, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            append("\u2069\u2069")
+            append("\u2069")
         }
     }
 
@@ -326,6 +327,10 @@ class DayActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             isFocusable = false
+            // Hebrew on the right and English on the left in both grid directions; the other way round they met in the middle.
+            if (startsRtl(a) != startsRtl(b)) {
+                layoutDirection = if (startsRtl(a)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            }
             setPadding(dp(14f), dp(3f), dp(14f), dp(3f))
             addView(AppCompatTextView(this@DayActivity).apply {
                 text = a; textSize = size; setTextColor(ca); applyBidi()

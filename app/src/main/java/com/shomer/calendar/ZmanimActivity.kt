@@ -83,7 +83,7 @@ class ZmanimActivity : BaseActivity() {
             card.addView(line(tr("Place"), place.name, p.text, 12f))
             card.addView(line(tr("Time zone"), place.tz, p.text, 12f))
             val elev = if (prefs.zmElevation > 0) " · ${prefs.zmElevation.toInt()} m" else ""
-            card.addView(line(tr("Location"), "%.4f, %.4f".format(java.util.Locale.US, place.lat, place.lon) + elev, p.text, 12f))
+            card.addView(line(tr("Location"), "\u2066%.4f, %.4f\u2069".format(java.util.Locale.US, place.lat, place.lon) + elev, p.text, 12f))
             rows.addView(card)
         } else {
             hint.visibility = View.VISIBLE
