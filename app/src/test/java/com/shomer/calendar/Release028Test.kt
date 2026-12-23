@@ -109,8 +109,8 @@ class Release028Test {
     }
 
     @Test fun versionMatchesCurrentCalendarRelease() {
-        assertEquals(1, BuildConfig.VERSION_CODE)
-        assertEquals("0.1.0", BuildConfig.VERSION_NAME)
+        assertEquals(2, BuildConfig.VERSION_CODE)
+        assertEquals("0.1.1", BuildConfig.VERSION_NAME)
     }
 
     @Test fun holdingLeftMovesWithoutStackedGlides() {
