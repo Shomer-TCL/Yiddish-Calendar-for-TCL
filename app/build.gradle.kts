@@ -35,6 +35,7 @@ android {
         // Robolectric screenshot tests (host only, render mockups of the real layouts).
         unitTests.isIncludeAndroidResources = true
         unitTests.all { it.systemProperty("ycal.shots", rootProject.file("screens/fixes").absolutePath) }
+        unitTests.all { it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
     }
     // Sideloaded test build for an Android 11 keypad phone, not Google Play.
     lint { disable += "ExpiredTargetSdkVersion" }

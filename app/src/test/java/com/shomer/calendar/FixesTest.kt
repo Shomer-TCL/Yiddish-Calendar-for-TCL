@@ -256,7 +256,9 @@ class FixesTest {
                 val what = "${name.text} ${time.text}"
                 assertTrue("$what style=${time.typeface?.style} fake=${time.paint.isFakeBoldText}", bold(time))
                 assertFalse(what, bold(name))
-                assertTrue(what, time.paddingStart > 0)
+                val gap = if (names == 2) time.paddingLeft else time.paddingRight
+                assertTrue("$what rtl=$rtl names=$names gap=$gap left=${time.paddingLeft} right=${time.paddingRight} " +
+                    "row=${row.layoutDirection} time=${time.layoutDirection}", gap > 0)
                 if (names == 2) assertTrue(what, name.right <= time.left) else assertTrue(what, time.right <= name.left)
             }
         }
