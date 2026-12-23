@@ -113,6 +113,49 @@ def verify_no_private_data_grants():
         assert f"android.permission.{permission}: granted=true" not in report, permission
 
 
+ZMANIM_AUTHORITY = "com.shomer.calendar.zmanim"
+ZMANIM_PERMISSION = "com.shomer.calendar.permission.READ_ZMANIM"
+
+
+def content_query(path):
+    r = subprocess.run(["adb", "shell", "content", "query", "--uri", f"content://{ZMANIM_AUTHORITY}/{path}"],
+                       capture_output=True, text=True, timeout=45)
+    return (r.stdout + r.stderr).strip()
+
+
+def verify_zmanim_for_launcher():
+    # The launcher's home card reads the calendar's zmanim. Only apps signed like the calendar may read them.
+    report = adb("shell", "dumpsys", "package", PACKAGE)
+    assert ZMANIM_PERMISSION in report, "zmanim permission not declared"
+    perms = adb("shell", "dumpsys", "package", "permissions")
+    at = perms.find("Permission [" + ZMANIM_PERMISSION)
+    assert at >= 0, "zmanim permission not defined"
+    block = perms[at:at + 600]
+    assert "prot=signature" in block, block
+    denied = content_query("today")
+    assert "Permission Denial" in denied or "SecurityException" in denied, denied[:300]
+    print("zmanim provider refuses an unsigned reader:", denied.splitlines()[0][:120])
+
+    # Pressing the card opens the calendar's zmanim screen.
+    out = adb("shell", "am", "start", "-W", "-a", "com.shomer.calendar.action.ZMANIM", "-p", PACKAGE)
+    assert "Status: ok" in out, out
+    active(PACKAGE + "/.ZmanimActivity")
+    key("KEYCODE_BACK")
+
+    # Read the rows the launcher would get (root is a stand-in for the launcher's signature here).
+    root = subprocess.run(["adb", "root"], capture_output=True, text=True, timeout=45)
+    if "cannot run as root" in (root.stdout + root.stderr):
+        print("adb root not available on this image; provider rows not read")
+        return
+    adb("wait-for-device")
+    rows = eventually("zmanim rows as root", lambda: content_query("today"), lambda out: "Row: 0 " in out)
+    place = content_query("place")
+    print("zmanim today:", rows.splitlines()[:3])
+    print("zmanim place:", place[:200])
+    assert "key=sunrise" in rows and "key=sunset" in rows, rows[:500]
+    assert "place_set=0" in place, place  # fresh install: no place chosen yet
+
+
 def press_until(code, description, expected, tries=3):
     # A key sent right after launch can reach the emulator before the grid's window has
     # input focus and be dropped; press again only when the screen shows no change.
@@ -190,6 +233,8 @@ def main():
     wait_text(FIXTURE)
     verify_no_private_data_grants()
     print("Calendar Android 11 date navigation and synthetic local event persistence passed")
+    verify_zmanim_for_launcher()
+    print("Calendar zmanim provider for the launcher card passed")
 
 
 if __name__ == "__main__":
