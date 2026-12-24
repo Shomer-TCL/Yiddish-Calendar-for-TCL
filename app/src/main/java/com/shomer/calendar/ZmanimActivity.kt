@@ -19,7 +19,7 @@ import java.time.LocalDate
  * Up/Down move row by row, OK shows the opinion behind a time, Left/Right change the day, 0 = today.
  * Left soft = Menu (Zmanim settings, Today), right soft = Back.
  */
-class ZmanimActivity : BaseActivity() {
+open class ZmanimActivity : BaseActivity() {
     companion object {
         const val EXTRA_DATE = "date"
         private const val STATE_FOCUS_ID = "zmanim.focus.id"
@@ -36,14 +36,26 @@ class ZmanimActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        // Also opened by the launcher's zmanim card (action com.shomer.calendar.action.ZMANIM): an odd date falls back to today.
-        val asked = savedInstanceState?.getLong(EXTRA_DATE) ?: intent.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay())
-        date = LocalDate.ofEpochDay(if (asked in -200_000L..200_000L) asked else LocalDate.now().toEpochDay())
+        date = readable(savedInstanceState?.getLong(EXTRA_DATE) ?: askedDate(intent))
         index = savedInstanceState?.getInt(STATE_FOCUS_INDEX)?.coerceAtLeast(0) ?: 0
         restoredFocusId = savedInstanceState?.getString(STATE_FOCUS_ID)
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
         rows = findViewById(R.id.rows)
+    }
+
+    private fun askedDate(from: Intent) = from.getLongExtra(EXTRA_DATE, LocalDate.now().toEpochDay())
+
+    /** The launcher's card can send any number: an odd date falls back to today. */
+    private fun readable(day: Long): LocalDate =
+        LocalDate.ofEpochDay(if (day in -200_000L..200_000L) day else LocalDate.now().toEpochDay())
+
+    /** Shows the day `from` asks for, from the top, as if just opened. onResume draws it. */
+    protected fun startOver(from: Intent) {
+        date = readable(askedDate(from))
+        index = 0
+        restoredFocusId = null
+        focusRows.clear()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

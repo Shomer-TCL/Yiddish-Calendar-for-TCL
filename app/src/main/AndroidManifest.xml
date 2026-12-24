@@ -46,8 +46,16 @@
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".HelpActivity" android:exported="false" android:screenOrientation="portrait" />
-        <!-- Exported for the launcher's zmanim card (OK opens this screen); it shows only zmanim, no events. -->
-        <activity android:name=".ZmanimActivity" android:exported="true" android:screenOrientation="portrait">
+        <activity android:name=".ZmanimActivity" android:exported="false" android:screenOrientation="portrait" />
+        <!-- Exported for the launcher's zmanim card (OK opens this screen); it shows only zmanim, no events.
+             A task of its own, once: see ZmanimCardActivity. -->
+        <activity
+            android:name=".ZmanimCardActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:taskAffinity="com.shomer.calendar.zmanimcard">
             <intent-filter>
                 <action android:name="com.shomer.calendar.action.ZMANIM" />
                 <category android:name="android.intent.category.DEFAULT" />

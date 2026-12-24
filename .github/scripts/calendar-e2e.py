@@ -142,7 +142,7 @@ def verify_zmanim_for_launcher():
     # Pressing the card opens the calendar's zmanim screen.
     out = adb("shell", "am", "start", "-W", "-a", "com.shomer.calendar.action.ZMANIM", "-p", PACKAGE)
     assert "Status: ok" in out, out
-    active(PACKAGE + "/.ZmanimActivity")
+    active(PACKAGE + "/.ZmanimCardActivity")
     key("KEYCODE_BACK")
 
     # Read the rows the launcher would get (root is a stand-in for the launcher's signature here).
@@ -200,7 +200,7 @@ def verify_names_and_times_apart():
             set_prefs(zm_names=names, rtl_grid=rtl, hebrew_text=0)
             assert f"names_he={1 if names == 1 else 0}" in content_query("place"), content_query("place")
             adb("shell", "am", "start", "-W", "-a", "com.shomer.calendar.action.ZMANIM", "-p", PACKAGE)
-            active(PACKAGE + "/.ZmanimActivity")
+            active(PACKAGE + "/.ZmanimCardActivity")
             nodes = eventually("zman times", tree, lambda ns: any(re.fullmatch(r"\d+:\d\d [AP]M", n.get("text", "")) for n in ns))
             rows = 0
             for name, at in zip(nodes, nodes[1:]):
@@ -222,6 +222,87 @@ def verify_names_and_times_apart():
             time.sleep(1)
             shot("day-" + tag)
     print("zman names and times stand apart in English and Hebrew, right-to-left and left-to-right")
+
+
+LAUNCH = f"-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ENTRY}"
+CARD = f"-a com.shomer.calendar.action.ZMANIM -p {PACKAGE} --el date "
+TODAY, TOMORROW = 20811, 20812  # 24 and 25 December 2026
+WAYS = {
+    "icon": f"-f 0x10200000 {LAUNCH}",  # as Shomer Launcher sends it
+    "open": f"-f 0x10000000 -p {PACKAGE} {LAUNCH}",  # as an Open button sends it: names the package too
+    "card": CARD + str(TODAY),
+    "card-tomorrow": CARD + str(TOMORROW),
+}
+
+
+def screens():
+    """The calendar's screens, for each task that holds any."""
+    found = {}
+    for line in adb("shell", "dumpsys", "activity", "activities").splitlines():
+        seen = re.search(r"^\s*\* Hist\s+#\d+: ActivityRecord\{\S+ \S+ (\S+)/(\S+) t(\d+)( f\})?", line)
+        if seen and seen.group(1) == PACKAGE and not seen.group(4):
+            found.setdefault(seen.group(3), []).insert(0, seen.group(2))
+    return list(found.values())
+
+
+def on_top():
+    for line in adb("shell", "dumpsys", "activity", "activities").splitlines():
+        if "mResumedActivity" in line:
+            seen = re.search(r" (\S+)/([^\s}]+)", line)
+            return seen.group(2) if seen and seen.group(1) == PACKAGE else "outside"
+    return "nothing"
+
+
+def verify_one_copy():
+    """By every way in, in many orders: no screen is there twice, and the same few Backs lead out."""
+    main, card = ".MainActivity", ".ZmanimCardActivity"
+    day, inside = ".DayActivity", ".ZmanimActivity"
+    orders = {
+        "icon": [main], "open": [main], "card": [card],
+        "icon open icon": [main], "open icon open": [main],
+        "card icon": [main], "card open": [main], "icon card": [card], "open card": [card],
+        "card icon card": [card], "card card card-tomorrow": [card], "card-tomorrow icon open card": [card],
+        # the calendar's own zmanim screen stays where it was; the card adds none on top of it
+        "icon inside icon": [inside, day, main],
+        "icon inside card": [card],
+        "icon inside card icon": [inside, day, main],
+        "icon inside card open card-tomorrow": [card],
+        "card icon inside card open": [inside, day, main],
+    }
+    for order, expected in orders.items():
+        adb("shell", "am", "force-stop", PACKAGE)
+        for step in order.split():
+            if step == "inside":
+                key("KEYCODE_5")
+                active(PACKAGE + "/" + day)
+                zmanim = lambda ns: [n for n in ns if n.get("text") in ("Zmanim", "\u05d6\u05de\u05e0\u05d9\u05dd")]
+                left, up, right, down = bounds(zmanim(eventually("the day's Zmanim row", tree, zmanim))[0])
+                adb("shell", "input", "tap", str((left + right) // 2), str((up + down) // 2))
+                active(PACKAGE + "/" + inside)
+                continue
+            key("KEYCODE_HOME")
+            eventually("the home screen", on_top, lambda top: top == "outside")
+            time.sleep(0.5)
+            out = adb("shell", "am start " + WAYS[step])
+            assert "Error" not in out, out
+            eventually(f"{order}: {step} opens the calendar", on_top, lambda top: top not in ("outside", "nothing"))
+            time.sleep(1.5)
+            if step.startswith("card"):
+                wanted = "25" if step == "card-tomorrow" else "24"
+                eventually(f"{order}: the card's own day", tree, lambda ns: any(
+                    n.get("text", "").count("2026") and re.search(rf"\b{wanted}\b", n.get("text", "")) for n in ns))
+        there = screens()
+        twice = [name for name in sum(there, []) if sum(there, []).count(name) > 1]
+        shot("one-copy-" + order.replace(" ", "-"))
+        path = []
+        while (top := on_top()) not in ("outside", "nothing") and len(path) < 9:
+            path.append(top)
+            key("KEYCODE_BACK")
+            time.sleep(1)
+        print("one copy:", order, "| screens", there, "| Back leaves", path, flush=True)
+        assert not twice, (order, there)
+        assert path == expected, (order, path, expected)
+    print("one copy of every screen, by every way in")
 
 
 def press_until(code, description, expected, tries=3):
@@ -304,6 +385,7 @@ def main():
     verify_zmanim_for_launcher()
     print("Calendar zmanim provider for the launcher card passed")
     verify_names_and_times_apart()
+    verify_one_copy()
 
 
 if __name__ == "__main__":

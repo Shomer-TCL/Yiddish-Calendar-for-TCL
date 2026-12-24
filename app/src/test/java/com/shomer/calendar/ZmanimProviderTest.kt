@@ -156,8 +156,29 @@ class ZmanimProviderTest {
     @Test fun launcherCanOpenTheZmanimScreenAndAnOddDateFallsBackToToday() {
         val intent = android.content.Intent("com.shomer.calendar.action.ZMANIM").setPackage(ctx.packageName)
             .putExtra(ZmanimActivity.EXTRA_DATE, Long.MAX_VALUE)
-        val a = Robolectric.buildActivity(ZmanimActivity::class.java, intent).setup().get()
+        val a = Robolectric.buildActivity(ZmanimCardActivity::class.java, intent).setup().get()
         idle()
         assertFalse(a.isFinishing)
+    }
+
+    @Test fun theCardPressedAgainShowsItsOwnDayInTheScreenAlreadyOpen() {
+        fun card(day: String) = android.content.Intent("com.shomer.calendar.action.ZMANIM").setPackage(ctx.packageName)
+            .putExtra(ZmanimActivity.EXTRA_DATE, java.time.LocalDate.parse(day).toEpochDay())
+        val found = ctx.packageManager.resolveActivity(card("2026-12-24"), 0)!!.activityInfo
+        assertEquals(ZmanimCardActivity::class.java.name, found.name)
+        assertEquals(android.content.pm.ActivityInfo.LAUNCH_SINGLE_TASK, found.launchMode)
+
+        fun words(v: android.view.View): String = when (v) {
+            is android.widget.TextView -> v.text.toString() + "\n"
+            is android.view.ViewGroup -> (0 until v.childCount).joinToString("") { words(v.getChildAt(it)) }
+            else -> ""
+        }
+        val screen = Robolectric.buildActivity(ZmanimCardActivity::class.java, card("2026-12-24")).setup()
+        idle()
+        val shown = { words(screen.get().window.decorView) }
+        assertTrue(shown(), "24" in shown() && "25" !in shown().lines().first { "2026" in it })
+        screen.pause().newIntent(card("2026-12-25")).resume()
+        idle()
+        assertTrue(shown(), "25" in shown().lines().first { "2026" in it })
     }
 }
