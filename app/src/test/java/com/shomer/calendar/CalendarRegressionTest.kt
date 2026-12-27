@@ -92,7 +92,7 @@ class CalendarRegressionTest {
         val (_, p) = prefs()
         assertTrue(p.rtlGrid); assertTrue(p.hebrewMonths); assertTrue(p.showParsha)
         assertFalse(p.inIsrael); assertEquals(0, p.hebrewText)
-        assertEquals("Modern-1 starts in Dark", 0, p.theme)
+        assertEquals("Follows the phone until a look is chosen", Prefs.THEME_SYSTEM, p.theme)
         p.theme = 1; assertEquals(1, p.theme)
         p.theme = 0; assertEquals(0, p.theme)
         p.hebrewText = 99; assertEquals(2, p.hebrewText)
@@ -102,14 +102,16 @@ class CalendarRegressionTest {
         p.bump(); assertEquals(1, p.revision)
     }
 
-    @Test fun modernThemeMigrationRunsOnceAndKeepsLaterChoice() {
+    @Test fun themeChosenBeforeFollowSystemIsKept() {
         val (context, prefs) = prefs()
-        // Simulate a Light preference saved before the modern-1 migration.
-        prefs.theme = 1
-        assertEquals(0, prefs.theme)
-
-        prefs.theme = 1
-        assertEquals("Light survives reopening preferences", 1, Prefs(context).theme)
+        val stored = context.getSharedPreferences("yc_prefs", android.content.Context.MODE_PRIVATE)
+        // Older versions wrote Dark (0) by themselves: nobody's choice.
+        stored.edit().putInt("theme", 0).putBoolean("shomer_modern_applied", true).commit()
+        assertEquals(Prefs.THEME_SYSTEM, prefs.theme)
+        stored.edit().putInt("theme", 1).commit()
+        assertEquals(Prefs.THEME_LIGHT, prefs.theme)
+        prefs.theme = Prefs.THEME_DARK
+        assertEquals("A choice survives reopening preferences", Prefs.THEME_DARK, Prefs(context).theme)
     }
 
     @Test fun screenshotShabbosIsHebrewInAllModes() {

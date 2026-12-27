@@ -166,7 +166,7 @@ class SoftKeyAndLegacyTest {
         assertTrue("value is bilingual", all.contains("Yiddish · אידיש"))
         assertTrue("header keeps the English word", all.any { it.contains("Settings") })
         // it is the first row: only the header and the section title come before it
-        assertTrue("first row: $all", all.take(firstRow).none { it in listOf("Dark theme", "In Israel", "Show parsha") })
+        assertTrue("first row: $all", all.take(firstRow).none { it in listOf("Theme", "In Israel", "Show parsha") })
         ShadowSystemClock.advanceBy(Duration.ofMillis(50))
         press(ctl.get(), KeyEvent.KEYCODE_0)
         assertEquals(0, Prefs(ctx).hebrewText)

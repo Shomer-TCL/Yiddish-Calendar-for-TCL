@@ -1,0 +1,280 @@
+{
+ "setup": [
+  "pm grant com.shomer.calendar android.permission.READ_CALENDAR",
+  "pm grant com.shomer.calendar android.permission.WRITE_CALENDAR",
+  "pm grant com.shomer.calendar android.permission.ACCESS_FINE_LOCATION",
+  "pm grant com.shomer.calendar android.permission.ACCESS_COARSE_LOCATION",
+  "for i in $(ime list -s); do ime disable $i; done",
+  "settings put secure show_ime_with_hard_keyboard 0",
+  "content insert --uri \"content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=Phone&account_type=LOCAL\" --bind account_name:s:Phone --bind account_type:s:LOCAL --bind name:s:Phone --bind calendar_displayName:s:Phone --bind calendar_color:i:-14575885 --bind calendar_access_level:i:700 --bind ownerAccount:s:Phone --bind visible:i:1 --bind sync_events:i:1",
+  "content insert --uri content://com.android.calendar/events --bind calendar_id:i:1 --bind title:s:\"Chasuna of Leah\" --bind dtstart:l:1798484400000 --bind dtend:l:1798488000000 --bind eventTimezone:s:UTC",
+  "content insert --uri content://com.android.calendar/events --bind calendar_id:i:1 --bind title:s:\"Shiur\" --bind dtstart:l:1798491600000 --bind dtend:l:1798495200000 --bind eventTimezone:s:UTC",
+  "content insert --uri content://com.android.calendar/events --bind calendar_id:i:1 --bind title:s:\"Dentist\" --bind dtstart:l:1798711200000 --bind dtend:l:1798714800000 --bind eventTimezone:s:UTC",
+  "content insert --uri content://com.android.calendar/events --bind calendar_id:i:1 --bind title:s:\"Family seuda\" --bind dtstart:l:1808409600000 --bind dtend:l:1808413200000 --bind eventTimezone:s:UTC"
+ ],
+ "screens": [
+  {
+   "name": "01-month-today",
+   "start": "am start -W -n com.shomer.calendar/.MainActivity --activity-clear-task",
+   "keys": [
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "02-month-moved",
+   "keys": [
+    "DPAD_LEFT",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "03-menu",
+   "keys": [
+    "MENU"
+   ]
+  },
+  {
+   "name": "04-menu-lower",
+   "keys": [
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "05-go-to-date",
+   "keys": [
+    "BACK",
+    "STAR"
+   ]
+  },
+  {
+   "name": "06-pesach",
+   "start": "am start -W -n com.shomer.calendar/.MainActivity --activity-clear-task --el test_date 20930",
+   "keys": [
+    "sleep 3",
+    "DPAD_LEFT"
+   ]
+  },
+  {
+   "name": "07-purim-month",
+   "start": "am start -W -n com.shomer.calendar/.MainActivity --activity-clear-task --el test_date 20898",
+   "keys": [
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "08-day-events",
+   "start": "am start -W -n com.shomer.calendar/.DayActivity --activity-clear-task --el date 20815",
+   "keys": [
+    "sleep 2"
+   ]
+  },
+  {
+   "name": "09-day-event-focused",
+   "keys": [
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "10-day-menu",
+   "keys": [
+    "MENU"
+   ]
+  },
+  {
+   "name": "11-day-holiday",
+   "start": "am start -W -n com.shomer.calendar/.DayActivity --activity-clear-task --el date 20930",
+   "keys": [
+    "sleep 2",
+    "DPAD_DOWN",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "12-event-form",
+   "start": "am start -W -n com.shomer.calendar/.EditEventActivity --activity-clear-task --el date 20815",
+   "keys": [
+    "sleep 2"
+   ]
+  },
+  {
+   "name": "13-event-title-typed",
+   "keys": [
+    "sh:input text Dentist"
+   ]
+  },
+  {
+   "name": "14-event-typed-switched",
+   "keys": [
+    "sh:if cmd uimode night | grep -q yes; then cmd uimode night no; else cmd uimode night yes; fi",
+    "sleep 4"
+   ]
+  },
+  {
+   "name": "15-event-still-typing",
+   "keys": [
+    "sh:input text Two",
+    "sh:if cmd uimode night | grep -q yes; then cmd uimode night no; else cmd uimode night yes; fi",
+    "sleep 4"
+   ]
+  },
+  {
+   "name": "16-event-row-focused",
+   "keys": [
+    "DPAD_DOWN",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "17-event-days-popup",
+   "keys": [
+    "DPAD_CENTER"
+   ]
+  },
+  {
+   "name": "18-popup-switched",
+   "keys": [
+    "sh:if cmd uimode night | grep -q yes; then cmd uimode night no; else cmd uimode night yes; fi",
+    "sleep 3",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "19-popup-closed-switched",
+   "keys": [
+    "BACK",
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "20-switched-back",
+   "keys": [
+    "sh:if cmd uimode night | grep -q yes; then cmd uimode night no; else cmd uimode night yes; fi",
+    "sleep 4"
+   ]
+  },
+  {
+   "name": "21-zmanim",
+   "start": "am start -W -n com.shomer.calendar/.ZmanimActivity --activity-clear-task --el date 20815",
+   "keys": [
+    "sleep 2",
+    "DPAD_DOWN",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "22-zmanim-menu",
+   "keys": [
+    "MENU"
+   ]
+  },
+  {
+   "name": "23-zmanim-settings",
+   "start": "am start -W -n com.shomer.calendar/.ZmanimSettingsActivity --activity-clear-task",
+   "keys": [
+    "sleep 2",
+    "DPAD_DOWN",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "24-settings",
+   "start": "am start -W -n com.shomer.calendar/.SettingsActivity --activity-clear-task",
+   "keys": [
+    "sleep 2",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "25-theme-popup",
+   "keys": [
+    "DPAD_CENTER"
+   ]
+  },
+  {
+   "name": "26-theme-picked-light",
+   "keys": [
+    "DPAD_DOWN",
+    "DPAD_CENTER",
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "27-theme-picked-dark",
+   "keys": [
+    "DPAD_CENTER",
+    "DPAD_DOWN",
+    "DPAD_CENTER",
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "28-theme-follow",
+   "keys": [
+    "DPAD_CENTER",
+    "DPAD_UP",
+    "DPAD_UP",
+    "DPAD_CENTER",
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "29-settings-lower",
+   "keys": [
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "30-help",
+   "start": "am start -W -n com.shomer.calendar/.HelpActivity --activity-clear-task",
+   "keys": [
+    "sleep 2"
+   ]
+  },
+  {
+   "name": "31-about",
+   "start": "am start -W -n com.shomer.calendar/.AboutActivity --activity-clear-task",
+   "keys": [
+    "sleep 2"
+   ]
+  },
+  {
+   "name": "32-yiddish-settings",
+   "keys": [
+    "sh:am force-stop com.shomer.calendar; sed -i '/hebrew_text/d; s#</map>#<int name=\"hebrew_text\" value=\"1\" /></map>#; s#<map />#<map><int name=\"hebrew_text\" value=\"1\" /></map>#' /data/data/com.shomer.calendar/shared_prefs/yc_prefs.xml",
+    "sh:am start -W -n com.shomer.calendar/.SettingsActivity --activity-clear-task",
+    "sleep 3",
+    "DPAD_DOWN"
+   ]
+  },
+  {
+   "name": "33-yiddish-theme-popup",
+   "keys": [
+    "DPAD_CENTER"
+   ]
+  },
+  {
+   "name": "34-yiddish-month",
+   "start": "am start -W -n com.shomer.calendar/.MainActivity --activity-clear-task --el test_date 20930",
+   "keys": [
+    "sleep 3"
+   ]
+  },
+  {
+   "name": "35-end",
+   "keys": [
+    "sh:am force-stop com.shomer.calendar; sed -i '/hebrew_text/d; s#</map>#<int name=\"hebrew_text\" value=\"0\" /></map>#; s#<map />#<map><int name=\"hebrew_text\" value=\"0\" /></map>#' /data/data/com.shomer.calendar/shared_prefs/yc_prefs.xml"
+   ],
+   "other": true
+  }
+ ]
+}

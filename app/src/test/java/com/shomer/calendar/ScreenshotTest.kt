@@ -31,9 +31,9 @@ class ScreenshotTest {
 
     private fun ctx() = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun setPrefs(theme: Int = 1, hebrewMonths: Boolean = true, text: Int = 0, rtl: Boolean = true) {
+    private fun setPrefs(theme: Int = Prefs.THEME_LIGHT, hebrewMonths: Boolean = true, text: Int = 0, rtl: Boolean = true) {
         ctx().getSharedPreferences("yc_prefs", Context.MODE_PRIVATE).edit()
-            .putBoolean("rtl_grid", rtl).putInt("theme", theme).putBoolean("hebrew_months", hebrewMonths).putInt("hebrew_text", text)
+            .putBoolean("rtl_grid", rtl).putInt("theme_choice", theme).putBoolean("hebrew_months", hebrewMonths).putInt("hebrew_text", text)
             .putBoolean("asked_perms", true).putBoolean("nightfall", false).commit()
     }
 
@@ -91,20 +91,20 @@ class ScreenshotTest {
     }
     @Test fun aboutLight() { assumeTrue(out != null); setPrefs(); shoot(start(AboutActivity::class.java).window.decorView.rootView, "about_light") }
     @Test fun menuLight() { assumeTrue(out != null); setPrefs(); menu("menu_light") }
-    @Test fun monthHebrewDark() { assumeTrue(out != null); setPrefs(theme = 0); main("main_hebrew_dark", LocalDate.of(2027, 1, 21)) }
+    @Test fun monthHebrewDark() { assumeTrue(out != null); setPrefs(theme = Prefs.THEME_DARK); main("main_hebrew_dark", LocalDate.of(2027, 1, 21)) }
     @Test fun monthGregorianLight() { assumeTrue(out != null); setPrefs(hebrewMonths = false); main("main_greg_light", LocalDate.of(2027, 1, 21)) }
     @Test fun monthTishreiLight() { assumeTrue(out != null); setPrefs(); main("main_tishrei_light", LocalDate.of(2026, 9, 26)) }
     @Test fun monthNisanLight() { assumeTrue(out != null); setPrefs(); main("main_nisan_light", LocalDate.of(2027, 4, 22)) }
-    @Test fun monthGregorianDark() { assumeTrue(out != null); setPrefs(theme = 0, hebrewMonths = false); main("main_greg_dark", LocalDate.of(2027, 1, 21)) }
+    @Test fun monthGregorianDark() { assumeTrue(out != null); setPrefs(theme = Prefs.THEME_DARK, hebrewMonths = false); main("main_greg_dark", LocalDate.of(2027, 1, 21)) }
     @Test fun settingsBottomLight() {
         assumeTrue(out != null); setPrefs()
         val a = start(SettingsActivity::class.java)
         a.findViewById<android.widget.ScrollView>(R.id.scroll).scrollTo(0, 10_000)
         shoot(a.window.decorView.rootView, "settings_bottom_light")
     }
-    @Test fun settingsDark() { assumeTrue(out != null); setPrefs(theme = 0); shoot(start(SettingsActivity::class.java).window.decorView.rootView, "settings_top_dark") }
+    @Test fun settingsDark() { assumeTrue(out != null); setPrefs(theme = Prefs.THEME_DARK); shoot(start(SettingsActivity::class.java).window.decorView.rootView, "settings_top_dark") }
     @Test fun addEventLight() { assumeTrue(out != null); setPrefs(); shoot(start(EditEventActivity::class.java).window.decorView.rootView, "add_event_light") }
-    @Test fun dayDark() { assumeTrue(out != null); setPrefs(theme = 0); day("day_dark", LocalDate.of(2027, 1, 23)) }
+    @Test fun dayDark() { assumeTrue(out != null); setPrefs(theme = Prefs.THEME_DARK); day("day_dark", LocalDate.of(2027, 1, 23)) }
     @Test fun monthLtrLight() { assumeTrue(out != null); setPrefs(rtl = false); main("check_main_ltr", LocalDate.of(2027, 1, 21)) }
     @Test fun dayEverything() { assumeTrue(out != null); setPrefs(text = 2); day("check_day_everything", LocalDate.of(2027, 1, 23)) }
     @Test fun monthHebrewLight() { assumeTrue(out != null); setPrefs(); main("main_hebrew_light", LocalDate.of(2027, 1, 21)) }

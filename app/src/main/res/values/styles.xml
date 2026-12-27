@@ -6,7 +6,7 @@
         <item name="ycBg">#0B0E13</item>
         <item name="ycCell">#161B22</item>
         <item name="ycCellShabbos">#1E2A3C</item>
-        <item name="ycToday">#C4621A</item>
+        <item name="ycToday">#A34E12</item>
         <item name="ycBar">#0B0E13</item>
         <item name="ycCard">#161B22</item>
         <item name="ycPill">#2A313C</item>
@@ -15,11 +15,15 @@
         <item name="ycSub">#C9D1DA</item>
         <item name="ycDim">#9AA4B2</item>
         <item name="ycFocus">#3D8BFF</item>
+        <item name="ycFocusFill">#1E2A3C</item>
+        <item name="ycFocusText">#FFFFFF</item>
+        <item name="ycLabel">#6FA8FF</item>
         <item name="ycRipple">#4D3D8BFF</item>
         <item name="ycHeader">#3D8BFF</item>
         <item name="ycHeaderText">#FFFFFF</item>
         <item name="android:windowBackground">#0B0E13</item>
         <item name="android:statusBarColor">#0B0E13</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:textColor">#F2F4F7</item>
         <item name="colorAccent">#3D8BFF</item>
@@ -29,33 +33,41 @@
         <item name="fontFamily">@font/hebrew</item>
     </style>
 
-    <!-- Light (default): off-white background, cool gray cells, blue-gray Shabbos, soft amber today,
-         blue selected ring, same blue header as Dark. -->
+    <!-- Light: the cream Shomer page and cards, blue-gray Shabbos, soft amber today, blue header
+         and a blue ring round the focused row. -->
     <style name="Theme.YC.Light" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="ycBg">#F3F5F7</item>
-        <item name="ycCell">#E6E9EE</item>
-        <item name="ycCellShabbos">#D3DCEA</item>
+        <item name="ycBg">#F3ECDD</item>
+        <item name="ycCell">#FBF6EA</item>
+        <item name="ycCellShabbos">#D9E2EC</item>
         <item name="ycToday">#E9C99A</item>
-        <item name="ycBar">#E4E7EC</item>
-        <item name="ycCard">#FFFFFF</item>
-        <item name="ycPill">#D2D7DE</item>
-        <item name="ycLine">#C4C9D1</item>
-        <item name="ycText">#1A1E24</item>
-        <item name="ycSub">#4A525C</item>
-        <item name="ycDim">#6F7883</item>
-        <item name="ycFocus">#3D8BFF</item>
-        <item name="ycRipple">#331F5AB5</item>
-        <item name="ycHeader">#2F6FD6</item>
+        <item name="ycBar">#E8DFCC</item>
+        <item name="ycCard">#FBF6EA</item>
+        <item name="ycPill">#DDD3BE</item>
+        <item name="ycLine">#DDD3BE</item>
+        <item name="ycText">#1C222B</item>
+        <item name="ycSub">#39424F</item>
+        <item name="ycDim">#565E6B</item>
+        <item name="ycFocus">#1F5FBF</item>
+        <item name="ycFocusFill">#BDD3EE</item>
+        <item name="ycFocusText">#0A2540</item>
+        <item name="ycLabel">#1F5FBF</item>
+        <item name="ycRipple">#331F5FBF</item>
+        <item name="ycHeader">#1F5FBF</item>
         <item name="ycHeaderText">#FFFFFF</item>
-        <item name="android:windowBackground">#F3F5F7</item>
-        <item name="android:statusBarColor">#2F6FD6</item>
+        <item name="android:windowBackground">#F3ECDD</item>
+        <item name="android:statusBarColor">#1F5FBF</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:textColor">#1A1E24</item>
-        <item name="colorAccent">#1F5AB5</item>
+        <item name="android:textColor">#1C222B</item>
+        <item name="colorAccent">#1F5FBF</item>
         <item name="android:textCursorDrawable">@null</item>
         <item name="android:fontFamily">@font/hebrew</item>
         <item name="fontFamily">@font/hebrew</item>
     </style>
+
+    <!-- The first moment of a screen, before BaseActivity sets the chosen theme: by the phone's own
+         setting (values-night has the dark one). -->
+    <style name="Theme.YC.Start" parent="Theme.YC.Light" />
 
     <!-- Full screen transparent dialogs; KeyDialog draws its own dim layer and soft-key bar.
          They extend the app themes so ?attr/yc* colours and the Hebrew font resolve inside dialogs. -->

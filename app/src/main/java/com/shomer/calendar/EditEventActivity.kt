@@ -81,6 +81,7 @@ class EditEventActivity : BaseActivity() {
             applyBidi()
             setOnFocusChangeListener { _, has ->
                 titleBlock.isActivated = has
+                titleLabel.setTextColor(if (has) palette.focusText else palette.sub)
                 if (has) {
                     onRowFocus(getString(R.string.sk_edit))
                     FocusNav.ensureVisible(scroll, titleBlock, dp(24f))

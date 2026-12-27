@@ -2,6 +2,7 @@ package com.shomer.calendar
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.KeyEvent
@@ -25,6 +26,9 @@ class Palette(private val c: Context) {
     val sub = attr(R.attr.ycSub)
     val dim = attr(R.attr.ycDim)
     val focus = attr(R.attr.ycFocus)
+    val focusText = attr(R.attr.ycFocusText)
+    /** Colored text on a day cell (holiday names). */
+    val label = attr(R.attr.ycLabel)
     val header = attr(R.attr.ycHeader)
     val headerText = attr(R.attr.ycHeaderText)
 }
@@ -54,14 +58,18 @@ abstract class BaseActivity : AppCompatActivity() {
     lateinit var palette: Palette
     lateinit var luach: Luach
     lateinit var events: EventRepository
-    private var themeRev = -1
+    /** The look this screen was drawn in. */
+    var light = false
+        private set
+    /** Pop-ups showing. The screen is not rebuilt under one: what is being typed or chosen in it would be lost. */
+    var openPopups = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
         UiDir.rtl = prefs.rtlGrid
-        setTheme(if (prefs.theme == 1) R.style.Theme_YC_Light else R.style.Theme_YC_Dark)
+        light = prefs.isLight(this)
+        setTheme(if (light) R.style.Theme_YC_Light else R.style.Theme_YC_Dark)
         if (android.os.Build.VERSION.SDK_INT < 26) theme.applyStyle(R.style.YC_SystemFont, true)
-        themeRev = prefs.theme
         TclMenuBar.beforeContent(this) // TCL soft-key strip off (see CalendarApp), before any content
         super.onCreate(savedInstanceState)
         palette = Palette(this)
@@ -73,6 +81,23 @@ abstract class BaseActivity : AppCompatActivity() {
         super.setContentView(layoutResID)
         findViewById<View>(R.id.softBar)?.let { guardDuplicateTclMenuBar(window.decorView, it) }
         applyUiDirection()
+        window.decorView.tintFocusedText(palette)
+    }
+
+    /** The phone's own light/dark setting changed while this screen is open (configChanges="uiMode"). */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        redrawIfLookChanged()
+    }
+
+    /** False while something runs that a rebuilt screen would stop. */
+    protected open fun canRedraw() = true
+
+    /** Rebuilds the screen in the look now in force, at the same place. True if it is being rebuilt. */
+    fun redrawIfLookChanged(): Boolean {
+        if (isFinishing || isDestroyed || light == prefs.isLight(this) || openPopups > 0 || !canRedraw()) return false
+        recreate()
+        return true
     }
 
     /** Whole UI follows Settings → Right-to-left. The soft-key bar stays LTR so labels match the physical keys. */
@@ -90,8 +115,7 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (themeRev != prefs.theme) recreate()
-        else applyUiDirection()
+        if (!redrawIfLookChanged()) applyUiDirection()
     }
 
     /** UI word in the user's Hebrew-text level (English unless "Everything"). */

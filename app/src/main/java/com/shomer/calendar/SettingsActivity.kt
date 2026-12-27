@@ -13,7 +13,7 @@ import android.widget.Toast
 
 /**
  * Settings, in three rounded section cards that match the calendar tiles.
- *  Display:  Hebrew text (pick list: Less/More/Everything), Dark theme [ON/OFF], Right-to-left [ON/OFF]
+ *  Display:  Hebrew text (pick list: Less/More/Everything), Theme (pick list: Follow system/Shomer Light/Shomer Dark), Right-to-left [ON/OFF]
  *  Calendar: In Israel, Date changes at night, Show parsha   (toggles)
  *  Zmanim:   opens Settings → Zmanim (place, opinions, which times)
  *  Other:    Save events to (pick list), About (opens a page)
@@ -40,7 +40,7 @@ class SettingsActivity : BaseActivity() {
             // Language escape: this row is always the first row and its label/values are ALWAYS in both
             // English and Yiddish, so someone who switched to Yiddish by mistake can find the way back.
             choice(card, LANGUAGE_LABEL, LANGUAGE_LEVELS, { prefs.hebrewText }, HEBREW_LEVEL_NOTES) { prefs.hebrewText = it; relabel() }
-            toggle(card, "Dark theme", { prefs.theme == 0 }) { prefs.theme = if (prefs.theme == 0) 1 else 0; relabel() }
+            choice(card, "Theme", THEMES, { prefs.theme }) { prefs.theme = it; relabel() }
             toggle(card, "Right-to-left", { prefs.rtlGrid }) { prefs.rtlGrid = !prefs.rtlGrid; relabel() }
         }
 
@@ -196,6 +196,8 @@ class SettingsActivity : BaseActivity() {
         private const val KEY_FOCUS = "focus"
         const val LANGUAGE_LABEL = "Language · שפראך"
         val LANGUAGE_LEVELS = listOf("English · ענגליש", "English + Hebrew names · מער עברית", "Yiddish · אידיש")
+        /** In the order of Prefs.THEME_*. */
+        val THEMES = listOf("Follow system", "Shomer Light", "Shomer Dark")
         val HEBREW_LEVEL_NOTES = listOf("Shabbos names + date", "+ holiday names", "all text")
     }
 }

@@ -36,7 +36,7 @@ object Ui {
         "Shabbos names + date" to "שבת + דאטום", "+ holiday names" to "+ יום טוב", "all text" to "אלע טעקסט",
         "Less" to "ווייניגער", "More" to "מער", "Everything" to "אלעס",
         "Right-to-left" to "רעכטס צו לינקס", "Left-to-right" to "לינקס צו רעכטס",
-        "Dark theme" to "טונקלע פארבן",
+        "Follow system" to "ווי דער טעלעפאן", "Shomer Light" to "שומר ליכטיג", "Shomer Dark" to "שומר טונקל",
         // 0.2.4
         "Hebrew months" to "אידישע חדשים", "Off: Gregorian months" to "אויס: ענגלישע חדשים",
         "Gregorian months" to "ענגלישע חדשים",

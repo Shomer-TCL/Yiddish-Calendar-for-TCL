@@ -198,7 +198,7 @@ class FixesTest {
                 assertTrue("switch must be right of the label", row.getChildAt(1).left >= row.getChildAt(0).right)
             }
         }
-        assertEquals(6, toggles) // Dark theme, Right-to-left, Hebrew months, In Israel, Date at nightfall, Show parsha
+        assertEquals(5, toggles) // Right-to-left, Hebrew months, In Israel, Date at nightfall, Show parsha
     }
     /** Zmanim header card: the value sits at the far end of its row, apart from its label, in LTR and RTL. */
     @Test fun zmanimPlaceValueKeepsClearOfItsLabelInBothDirections() {

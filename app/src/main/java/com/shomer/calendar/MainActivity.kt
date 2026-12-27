@@ -706,16 +706,16 @@ class MainActivity : BaseActivity() {
             v.tag = date.toEpochDay()
             v.isSelected = isSelected
             v.selectedRing = isSelected && !ringGliding
-            v.ringColor = p.focus
+            v.ringColor = if (isToday) p.focusText else p.focus
             val cell = CellText.of(luach, date, pages.hebrew)
             v.main = cell.main
             v.small = cell.small
             // Always-visible short holiday label (no need to select the day to see it).
             v.label = if (inMonth) cell.label else null
-            v.mainColor = if (inMonth) p.text else p.dim
-            v.smallColor = if (inMonth) p.sub else p.dim
-            v.labelColor = if (isToday) p.text else p.focus
-            v.dotColor = p.focus
+            v.mainColor = if (inMonth || isToday) p.text else p.dim
+            v.smallColor = if (isToday) p.text else if (inMonth) p.sub else p.dim
+            v.labelColor = if (isToday) p.text else p.label
+            v.dotColor = if (isToday) p.text else p.label
             v.eventDot = date in eventDays
             v.compact = compact
             v.rtl = prefs.rtlGrid

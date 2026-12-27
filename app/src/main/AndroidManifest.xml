@@ -25,10 +25,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.YC.Dark">
+        android:theme="@style/Theme.YC.Start">
 
         <activity
             android:name=".MainActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:screenOrientation="portrait"
             android:launchMode="singleTop">
@@ -37,20 +38,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".DayActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".DayActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
         <activity
             android:name=".EditEventActivity"
+            android:configChanges="uiMode"
             android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateHidden|adjustResize" />
-        <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".HelpActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".ZmanimActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".SettingsActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".AboutActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".HelpActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ZmanimActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
         <!-- Exported for the launcher's zmanim card (OK opens this screen); it shows only zmanim, no events.
              A task of its own, once: see ZmanimCardActivity. -->
         <activity
             android:name=".ZmanimCardActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
@@ -61,8 +64,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <activity android:name=".ZmanimSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".KeyTestActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ZmanimSettingsActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".KeyTestActivity" android:configChanges="uiMode" android:exported="false" android:screenOrientation="portrait" />
         <provider
             android:name=".ZmanimProvider"
             android:authorities="com.shomer.calendar.zmanim"

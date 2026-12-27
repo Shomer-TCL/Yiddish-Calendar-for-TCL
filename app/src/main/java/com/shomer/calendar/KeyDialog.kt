@@ -21,7 +21,7 @@ import android.widget.TextView
  * event details, Go to date, About, Settings pick lists and confirmations. Never shows Material buttons.
  */
 class KeyDialog(private val act: BaseActivity) :
-    Dialog(act, if (act.prefs.theme == 1) R.style.YC_Dialog_Light else R.style.YC_Dialog_Dark) {
+    Dialog(act, if (act.light) R.style.YC_Dialog_Light else R.style.YC_Dialog_Dark) {
     private var title = ""
     private val items = mutableListOf<Pair<String, () -> Unit>>()
     private val lines = mutableListOf<Pair<String, String>>()
@@ -200,6 +200,7 @@ class KeyDialog(private val act: BaseActivity) :
         }
         // The left soft key always does something here (its action, or close), so it always has a label.
         val left = leftLabel.ifEmpty { act.tr(act.getString(R.string.sk_close)) }
+        window?.decorView?.tintFocusedText(p)
         BaseActivity.bindBar(findViewById(R.id.softBar), left, center, right)
         // Touch: tapping a bar label = pressing its key (same code path as the keys).
         BaseActivity.bindBarTaps(findViewById(R.id.softBar),
@@ -279,6 +280,14 @@ class KeyDialog(private val act: BaseActivity) :
         // A release from a previous showing must not bypass this showing's time guard.
         downs.clear()
         shownAt = android.os.SystemClock.uptimeMillis()
+        act.openPopups++
+    }
+
+    override fun onStop() {
+        super.onStop()
+        act.openPopups--
+        // The phone may have gone light or dark meanwhile. Posted: the choice made here runs first.
+        act.window?.decorView?.post { act.redrawIfLookChanged() }
     }
 
     /** Keys whose DOWN reached this dialog, with whether that DOWN was canceled. */

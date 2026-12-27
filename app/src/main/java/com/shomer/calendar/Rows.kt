@@ -64,8 +64,10 @@ class PickRow(
 
     private fun paint() {
         val p = act.palette
+        view.setFocusedText(null)
         titleView.setTextColor(p.sub)
         valueView.setTextColor(p.text)
+        if (view.isFocused) view.setFocusedText(p)
     }
 }
 
@@ -166,8 +168,10 @@ class SettingRow(
 
     private fun paint() {
         val p = act.palette
+        view.setFocusedText(null)
         titleView.setTextColor(p.text)
         subView.setTextColor(p.sub)
+        if (view.isFocused) view.setFocusedText(p)
         val sub = when (kind) {
             Kind.TOGGLE -> note
             Kind.CHOICE -> act.tr(value())

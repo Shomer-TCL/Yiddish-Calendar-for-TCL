@@ -2,6 +2,7 @@ package com.shomer.calendar
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 
 /** All user settings in one place. Defaults suit a Yiddish-speaking user in the US. */
 class Prefs(context: Context) {
@@ -55,16 +56,25 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("rtl_grid", true)
         set(v) = sp.edit().putBoolean("rtl_grid", v).apply()
 
-    /** 0 = Dark, 1 = Light. Modern-1 applies Dark once, then keeps the user's choice. */
+    /**
+     * [THEME_SYSTEM] (default), [THEME_LIGHT] or [THEME_DARK]. Versions before there was a "Follow
+     * system" kept 0 = Dark or 1 = Light in "theme" and stored Dark by themselves, so only a Light
+     * found there was somebody's choice.
+     */
     var theme: Int
-        get() {
-            // modern-1: switch every install to the dark Shomer look once; Settings can change it back.
-            if (!sp.getBoolean("shomer_modern_applied", false)) {
-                sp.edit().putInt("theme", 0).putBoolean("shomer_modern_applied", true).apply()
-            }
-            return sp.getInt("theme", 0)
+        get() = when {
+            sp.contains("theme_choice") -> sp.getInt("theme_choice", THEME_SYSTEM).coerceIn(THEME_SYSTEM, THEME_DARK)
+            sp.getBoolean("shomer_modern_applied", false) && sp.getInt("theme", 0) == 1 -> THEME_LIGHT
+            else -> THEME_SYSTEM
         }
-        set(v) = sp.edit().putInt("theme", v).apply()
+        set(v) = sp.edit().putInt("theme_choice", v).apply()
+
+    /** Whether to draw in the light look now. [context] is the screen, whose configuration says what the phone is set to. */
+    fun isLight(context: Context): Boolean = when (theme) {
+        THEME_LIGHT -> true
+        THEME_DARK -> false
+        else -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+    }
 
     /** Calendar id to save to; default is local only. Automatic (-1) must be chosen explicitly. */
     var saveCalendarId: Long
@@ -155,4 +165,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("rev", v).apply()
 
     fun bump() { revision = revision + 1 }
+
+    companion object {
+        const val THEME_SYSTEM = 0
+        const val THEME_LIGHT = 1
+        const val THEME_DARK = 2
+    }
 }

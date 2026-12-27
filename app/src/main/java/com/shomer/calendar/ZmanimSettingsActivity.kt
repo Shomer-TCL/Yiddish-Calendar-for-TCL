@@ -244,12 +244,15 @@ class ZmanimSettingsActivity : BaseActivity() {
         handler.postDelayed(timeout, 120_000L)
     }
 
+    override fun canRedraw() = gpsListener == null
+
     private fun stopGps() {
         gpsTimeout?.let { handler.removeCallbacks(it) }
         gpsTimeout = null
         val l = gpsListener ?: return
         gpsListener = null
         runCatching { (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(l) }
+        window?.decorView?.post { redrawIfLookChanged() }
     }
 
     private fun gotFix(loc: Location) {
