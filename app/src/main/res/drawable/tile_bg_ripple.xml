@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ripple on tap. Content is still tile_bg, so the D-pad focus ring is unchanged and stays visible. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="?attr/ycRipple">
+    android:color="@color/item_ripple">
     <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <solid android:color="#FFFFFFFF" />

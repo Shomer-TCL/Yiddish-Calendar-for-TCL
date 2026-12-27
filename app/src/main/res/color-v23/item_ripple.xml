@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ripple of a row. A focused row that is not pressed gets ycRippleRest: nothing in Light, so its fill keeps its own color. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/ycRipple" android:state_pressed="true" />
+    <item android:color="?attr/ycRippleRest" />
+</selector>

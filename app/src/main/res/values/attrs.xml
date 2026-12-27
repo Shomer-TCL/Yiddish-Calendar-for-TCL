@@ -16,6 +16,7 @@
     <attr name="ycFocusText" format="color" />
     <attr name="ycLabel" format="color" />
     <attr name="ycRipple" format="color" />
+    <attr name="ycRippleRest" format="color" />
     <attr name="ycHeader" format="color" />
     <attr name="ycHeaderText" format="color" />
 </resources>

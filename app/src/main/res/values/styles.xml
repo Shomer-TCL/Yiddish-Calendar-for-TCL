@@ -19,6 +19,7 @@
         <item name="ycFocusText">#FFFFFF</item>
         <item name="ycLabel">#6FA8FF</item>
         <item name="ycRipple">#4D3D8BFF</item>
+        <item name="ycRippleRest">#4D3D8BFF</item>
         <item name="ycHeader">#3D8BFF</item>
         <item name="ycHeaderText">#FFFFFF</item>
         <item name="android:windowBackground">#0B0E13</item>
@@ -42,7 +43,7 @@
         <item name="ycToday">#EFD5AC</item>
         <item name="ycBar">#CFDFF0</item>
         <item name="ycCard">#F1F7FD</item>
-        <item name="ycPill">#D5E3F2</item>
+        <item name="ycPill">#B4CCE8</item>
         <item name="ycLine">#BFD1E6</item>
         <item name="ycText">#14202E</item>
         <item name="ycSub">#34435A</item>
@@ -52,6 +53,7 @@
         <item name="ycFocusText">#0A2540</item>
         <item name="ycLabel">#1B57B0</item>
         <item name="ycRipple">#331B57B0</item>
+        <item name="ycRippleRest">#00000000</item>
         <item name="ycHeader">#1B57B0</item>
         <item name="ycHeaderText">#FFFFFF</item>
         <item name="android:windowBackground">#E2ECF7</item>
