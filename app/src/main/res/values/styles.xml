@@ -33,33 +33,33 @@
         <item name="fontFamily">@font/hebrew</item>
     </style>
 
-    <!-- Light: the cream Shomer page and cards, blue-gray Shabbos, soft amber today, blue header
+    <!-- Light: the bluish white Shomer page and cards, deeper blue Shabbos, soft amber today, blue header
          and a blue ring round the focused row. -->
     <style name="Theme.YC.Light" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="ycBg">#F3ECDD</item>
-        <item name="ycCell">#FBF6EA</item>
-        <item name="ycCellShabbos">#D9E2EC</item>
-        <item name="ycToday">#E9C99A</item>
-        <item name="ycBar">#E8DFCC</item>
-        <item name="ycCard">#FBF6EA</item>
-        <item name="ycPill">#DDD3BE</item>
-        <item name="ycLine">#DDD3BE</item>
-        <item name="ycText">#1C222B</item>
-        <item name="ycSub">#39424F</item>
-        <item name="ycDim">#565E6B</item>
-        <item name="ycFocus">#1F5FBF</item>
-        <item name="ycFocusFill">#BDD3EE</item>
+        <item name="ycBg">#E2ECF7</item>
+        <item name="ycCell">#F1F7FD</item>
+        <item name="ycCellShabbos">#CBDCEF</item>
+        <item name="ycToday">#EFD5AC</item>
+        <item name="ycBar">#CFDFF0</item>
+        <item name="ycCard">#F1F7FD</item>
+        <item name="ycPill">#D5E3F2</item>
+        <item name="ycLine">#BFD1E6</item>
+        <item name="ycText">#14202E</item>
+        <item name="ycSub">#34435A</item>
+        <item name="ycDim">#4C5B70</item>
+        <item name="ycFocus">#1B57B0</item>
+        <item name="ycFocusFill">#A9CBF1</item>
         <item name="ycFocusText">#0A2540</item>
-        <item name="ycLabel">#1F5FBF</item>
-        <item name="ycRipple">#331F5FBF</item>
-        <item name="ycHeader">#1F5FBF</item>
+        <item name="ycLabel">#1B57B0</item>
+        <item name="ycRipple">#331B57B0</item>
+        <item name="ycHeader">#1B57B0</item>
         <item name="ycHeaderText">#FFFFFF</item>
-        <item name="android:windowBackground">#F3ECDD</item>
-        <item name="android:statusBarColor">#1F5FBF</item>
+        <item name="android:windowBackground">#E2ECF7</item>
+        <item name="android:statusBarColor">#1B57B0</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:textColor">#1C222B</item>
-        <item name="colorAccent">#1F5FBF</item>
+        <item name="android:textColor">#14202E</item>
+        <item name="colorAccent">#1B57B0</item>
         <item name="android:textCursorDrawable">@null</item>
         <item name="android:fontFamily">@font/hebrew</item>
         <item name="fontFamily">@font/hebrew</item>

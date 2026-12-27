@@ -89,7 +89,7 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         cv = findViewById(R.id.calendar)
-        // The grid holds the focus, and Android would lay its grey focus wash over every day; on cream that dulls them all.
+        // The grid holds the focus, and Android would lay its grey focus wash over every day; in Light that dulls them all.
         if (light && android.os.Build.VERSION.SDK_INT >= 26) cv.defaultFocusHighlightEnabled = false
         selectionRing = findViewById(R.id.selectionRing)
         installSwipe()
