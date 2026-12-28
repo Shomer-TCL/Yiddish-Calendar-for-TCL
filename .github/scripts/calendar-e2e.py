@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -253,7 +254,7 @@ def on_top():
     return "nothing"
 
 
-def verify_one_copy():
+def verify_one_copy(group="all"):
     """By every way in, in many orders: no screen is there twice, and the same few Backs lead out."""
     main, card = ".MainActivity", ".ZmanimCardActivity"
     day, inside = ".DayActivity", ".ZmanimActivity"
@@ -269,7 +270,14 @@ def verify_one_copy():
         "icon inside card open card-tomorrow": [card],
         "card icon inside card open": [inside, day, main],
     }
-    for order, expected in orders.items():
+    cases = list(orders.items())
+    if group == "routes-basic":
+        cases = cases[:9]
+    elif group == "routes-mixed":
+        cases = cases[9:]
+    elif group != "all":
+        raise ValueError("Unknown route group")
+    for order, expected in cases:
         adb("shell", "am", "force-stop", PACKAGE)
         for step in order.split():
             if step == "inside":
@@ -320,8 +328,7 @@ def press_until(code, description, expected, tries=3):
             print(code, "press", attempt + 1, "showed no change; focus:", focus[:1])
 
 
-def main():
-    install("app/build/outputs/apk/debug", PACKAGE)
+def verify_local_event():
     launch()
     verify_no_private_data_grants()
     initial = current_date(eventually("selected date", tree, current_date))
@@ -382,10 +389,32 @@ def main():
     wait_text(FIXTURE)
     verify_no_private_data_grants()
     print("Calendar Android 11 date navigation and synthetic local event persistence passed")
-    verify_zmanim_for_launcher()
-    print("Calendar zmanim provider for the launcher card passed")
-    verify_names_and_times_apart()
-    verify_one_copy()
+
+
+def main():
+    group = sys.argv[1] if len(sys.argv) > 1 else "all"
+    assert group in ("all", "events", "provider-layout", "routes-basic", "routes-mixed"), group
+    install("app/build/outputs/apk/debug", PACKAGE)
+    if group in ("all", "events"):
+        verify_local_event()
+    if group in ("all", "provider-layout"):
+        if group == "provider-layout":
+            launch()
+            verify_no_private_data_grants()
+        verify_zmanim_for_launcher()
+        print("Calendar zmanim provider for the launcher card passed")
+        verify_names_and_times_apart()
+    if group in ("routes-basic", "routes-mixed"):
+        # The original complete flow ends the layout check with these synthetic
+        # preferences and root enabled. Restore only the same fixture conditions
+        # on the fresh AOSP device; never alter a real calendar or location.
+        subprocess.run(["adb", "root"], capture_output=True, text=True, timeout=45)
+        adb("wait-for-device")
+        if adb("shell", "id", "-u").strip() == "0":
+            set_prefs(zm_names=1, rtl_grid=False, hebrew_text=0)
+        verify_one_copy(group)
+    elif group == "all":
+        verify_one_copy()
 
 
 if __name__ == "__main__":
