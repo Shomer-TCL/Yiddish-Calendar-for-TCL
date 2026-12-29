@@ -214,17 +214,17 @@ def verify_names_and_times_apart():
                 assert n[2] <= t[0] or t[2] <= n[0], (name.get("text"), n, at.get("text"), t)
                 rows += 1
             assert rows >= 2, rows
-            tag = f"{language}-{'rtl' if rtl else 'ltr'}"
-            shot("zmanim-" + tag)
+            shot_tag = f"{language}-{'rtl' if rtl else 'ltr'}"
+            shot("zmanim-" + shot_tag)
             key("KEYCODE_DPAD_DOWN"); key("KEYCODE_DPAD_DOWN"); key("KEYCODE_DPAD_DOWN")
             time.sleep(1)
-            shot("zmanim-down-" + tag)
+            shot("zmanim-down-" + shot_tag)
             adb("shell", "am", "force-stop", PACKAGE)
             launch()
             key("KEYCODE_5")
             active(PACKAGE + "/.DayActivity")
             time.sleep(1)
-            shot("day-" + tag)
+            shot("day-" + shot_tag)
     print("zman names and times stand apart in all three languages with both grid directions")
 
 

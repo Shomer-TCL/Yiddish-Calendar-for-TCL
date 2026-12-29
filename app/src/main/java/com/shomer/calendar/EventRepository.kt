@@ -130,7 +130,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 out += Ev(
-                    id, c.getString(1) ?: "(no title)", c.getLong(2), c.getLong(3), c.getInt(4) == 1,
+                    id, c.getString(1) ?: "", c.getLong(2), c.getLong(3), c.getInt(4) == 1,
                     c.getString(5) ?: "", c.getString(6) ?: "", local = false, deletable = true,
                 )
             }

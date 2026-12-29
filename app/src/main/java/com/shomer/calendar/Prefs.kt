@@ -17,14 +17,7 @@ class Prefs(private val context: Context) {
             ?: if (sp.getInt("hebrew_text", 0) == 2) AppLanguage.YIDDISH else AppLanguage.ENGLISH
         set(v) = sp.edit().putString("app_language", v.tag).apply()
 
-    private var localized: Pair<AppLanguage, Context>? = null
-    fun text(id: Int, vararg args: Any): String {
-        val lang = language
-        val ctx = localized?.takeIf { it.first == lang }?.second ?: Ui.localized(context, lang).also {
-            localized = lang to it
-        }
-        return if (args.isEmpty()) ctx.resources.getString(id) else ctx.resources.getString(id, *args)
-    }
+    fun text(id: Int, vararg args: Any): String = Ui.text(context, language, id, *args)
 
     var showDaf: Boolean
         get() = sp.getBoolean("show_daf", true)

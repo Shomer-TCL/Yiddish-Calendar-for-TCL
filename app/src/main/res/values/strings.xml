@@ -263,4 +263,5 @@
     <string name="zm_note_chametzburnmga">Erev Pesach, Magen Avraham 72 min</string>
     <string name="zm_chametzburngra">Burn chametz until GRA</string>
     <string name="zm_note_chametzburngra">Erev Pesach, Gra</string>
+    <string name="l_no_title">(no title)</string>
 </resources>

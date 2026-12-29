@@ -215,7 +215,7 @@ class DayActivity : BaseActivity() {
                 .also { it.setMargins(dp(10f), dp(3f), dp(10f), 0) }
             // Title at start (right in RTL), time at end (left in RTL).
             titleView = AppCompatTextView(this@DayActivity).apply {
-                text = e.title; textSize = 15f; setTypeface(typeface, Typeface.BOLD)
+                text = eventTitle(e); textSize = 15f; setTypeface(typeface, Typeface.BOLD)
                 maxLines = 2; setTextColor(palette.text); applyBidi()
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -237,8 +237,10 @@ class DayActivity : BaseActivity() {
         }
     }
 
+    private fun eventTitle(e: Ev) = e.title.ifBlank { t(R.string.l_no_title) }
+
     private fun showEvent(e: Ev) {
-        val d = KeyDialog(this).title(timeText(e)).line(e.title)
+        val d = KeyDialog(this).title(timeText(e)).line(eventTitle(e))
         spanOf(e)?.let { (first, last, _) -> d.line(luach.gregShort(first) + " – " + luach.gregShort(last)) }
         if (e.location.isNotEmpty()) d.line(t(R.string.l_where), e.location)
         if (e.notes.isNotEmpty()) d.line(e.notes.take(200))
@@ -261,7 +263,7 @@ class DayActivity : BaseActivity() {
             toast(deleteMessage(result))
             return
         }
-        val dialog = KeyDialog(this).title(t(R.string.l_delete)).line(e.title).line(timeText(e))
+        val dialog = KeyDialog(this).title(t(R.string.l_delete)).line(eventTitle(e)).line(timeText(e))
         val dates = spanOf(e)?.let { (first, last, _) -> luach.gregShort(first) + " – " + luach.gregShort(last) }
         dialog.line(dates ?: luach.gregShort(date))
         if (ticket.calendarLabel.isNotEmpty()) dialog.line(ticket.calendarLabel)
