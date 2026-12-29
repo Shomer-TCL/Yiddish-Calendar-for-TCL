@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
@@ -91,5 +92,19 @@ class ThreeLanguagesTest {
             val form = Robolectric.buildActivity(EditEventActivity::class.java).setup().get()
             assertEquals(p.text(R.string.sk_save), form.findViewById<TextView>(R.id.skLeft).text.toString())
         }
+    }
+    @Test fun duplicateSoftEditorAdmissionIsBlockedUntilReturning() {
+        val ctl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = ctl.get()
+        activity.onRightSoft()
+        activity.onRightSoft()
+        assertEquals(EditEventActivity::class.java.name, shadowOf(activity).nextStartedActivity.component!!.className)
+        // A late release may arrive at the month activity after onPause cleared its soft-key state.
+        ctl.pause()
+        activity.onRightSoft()
+        assertNull(shadowOf(activity).nextStartedActivity)
+        ctl.resume()
+        activity.onRightSoft()
+        assertEquals(EditEventActivity::class.java.name, shadowOf(activity).nextStartedActivity.component!!.className)
     }
 }

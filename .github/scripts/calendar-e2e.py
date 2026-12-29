@@ -443,6 +443,8 @@ def verify_three_languages():
                 active(PACKAGE + "/.EditEventActivity")
                 wait_text(save)
                 shot(f"{lang}-{theme}-event")
+                time.sleep(0.4)
+                assert sum(screens(), []).count(".EditEventActivity") == 1, screens()
                 key("KEYCODE_BACK")
                 active(ENTRY)
                 verify_no_private_data_grants()

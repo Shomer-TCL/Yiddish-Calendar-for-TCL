@@ -57,6 +57,8 @@ class MainActivity : BaseActivity() {
     }
     private var eventDotsDeferred = false
     private var seenRevision = -1
+    /** One editor admission per foreground visit, even if a soft-key release follows onPause. */
+    private var editorLaunchPending = false
     /** True when the visible page has 6 week rows: cells are ~29dp tall, so text steps down one size. */
     private var compact = false
     /** Finger is down on the grid: do not auto-align on a spurious IDLE from stopScroll(). */
@@ -118,6 +120,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        editorLaunchPending = false
         clockHandler.removeCallbacks(clockTick)
         clockHandler.postDelayed(clockTick, 60_000)
         val newToday = luach.today()
@@ -433,8 +436,20 @@ class MainActivity : BaseActivity() {
     private fun openDay(date: LocalDate) =
         startActivity(Intent(this, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, date.toEpochDay()))
 
-    override fun onRightSoft() =
-        startActivity(Intent(this, EditEventActivity::class.java).putExtra(EditEventActivity.EXTRA_DATE, selected.toEpochDay()))
+    override fun onRightSoft() = openEditor(selected)
+
+    private fun openEditor(date: LocalDate) {
+        if (editorLaunchPending || isFinishing || isDestroyed) return
+        editorLaunchPending = true
+        // Some keypad implementations deliver the tail of the opening press after onPause.
+        // Never admit a second form before the calendar is resumed.
+        try {
+            startActivity(Intent(this, EditEventActivity::class.java).putExtra(EditEventActivity.EXTRA_DATE, date.toEpochDay()))
+        } catch (failure: RuntimeException) {
+            editorLaunchPending = false
+            throw failure
+        }
+    }
 
     override fun onBackKey() { finish() }
 
@@ -670,7 +685,7 @@ class MainActivity : BaseActivity() {
             box.setOnLongClickListener {
                 if (!pages.contains(date)) return@setOnLongClickListener false
                 moveTo(date)
-                startActivity(Intent(this@MainActivity, EditEventActivity::class.java).putExtra(EditEventActivity.EXTRA_DATE, date.toEpochDay()))
+                openEditor(date)
                 true
             }
             box.isFocusable = false
