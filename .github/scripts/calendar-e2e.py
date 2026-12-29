@@ -161,7 +161,7 @@ def verify_zmanim_for_launcher():
 
 
 def set_prefs(**values):
-    """Write the app's own settings file as root (values: bool or int), as its settings screen would."""
+    """Write the app's own settings file as root (values: bool, int or string), as its settings screen would."""
     path = f"/data/data/{PACKAGE}/shared_prefs/yc_prefs.xml"
     adb("shell", "am", "force-stop", PACKAGE)
     r = subprocess.run(["adb", "shell", "cat", path], capture_output=True, text=True, timeout=45)
@@ -169,8 +169,11 @@ def set_prefs(**values):
     for name, value in values.items():
         for old in [e for e in root if e.get("name") == name]:
             root.remove(old)
-        kind = "boolean" if isinstance(value, bool) else "int"
-        ET.SubElement(root, kind, name=name, value=str(value).lower())
+        if isinstance(value, str):
+            ET.SubElement(root, "string", name=name).text = value
+        else:
+            kind = "boolean" if isinstance(value, bool) else "int"
+            ET.SubElement(root, kind, name=name, value=str(value).lower())
     local = Path(tempfile.mkdtemp()) / "yc_prefs.xml"
     local.write_bytes(b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(root))
     owner = adb("shell", "stat", "-c", "%u", f"/data/data/{PACKAGE}").strip()
@@ -196,16 +199,16 @@ def verify_names_and_times_apart():
     if adb("shell", "id", "-u").strip() != "0":
         print("no root: names and times not checked on screen")
         return
-    for names, language in ((2, "english"), (1, "hebrew")):
+    for tag, language in (("en-US", "english"), ("he", "hebrew"), ("yi", "yiddish")):
         for rtl in (True, False):
-            set_prefs(zm_names=names, rtl_grid=rtl, hebrew_text=0)
-            assert f"names_he={1 if names == 1 else 0}" in content_query("place"), content_query("place")
+            set_prefs(app_language=tag, rtl_grid=rtl, zm_24h=True)
+            assert f"names_he={0 if tag == 'en-US' else 1}" in content_query("place"), content_query("place")
             adb("shell", "am", "start", "-W", "-a", "com.shomer.calendar.action.ZMANIM", "-p", PACKAGE)
             active(PACKAGE + "/.ZmanimCardActivity")
-            nodes = eventually("zman times", tree, lambda ns: any(re.fullmatch(r"\d+:\d\d [AP]M", n.get("text", "")) for n in ns))
+            nodes = eventually("zman times", tree, lambda ns: any(re.fullmatch(r"\d{1,2}:\d\d", n.get("text", "")) for n in ns))
             rows = 0
             for name, at in zip(nodes, nodes[1:]):
-                if not re.fullmatch(r"\d+:\d\d [AP]M", at.get("text", "")) or not name.get("text"):
+                if not re.fullmatch(r"\d{1,2}:\d\d", at.get("text", "")) or not name.get("text"):
                     continue
                 n, t = bounds(name), bounds(at)
                 assert n[2] <= t[0] or t[2] <= n[0], (name.get("text"), n, at.get("text"), t)
@@ -222,7 +225,7 @@ def verify_names_and_times_apart():
             active(PACKAGE + "/.DayActivity")
             time.sleep(1)
             shot("day-" + tag)
-    print("zman names and times stand apart in English and Hebrew, right-to-left and left-to-right")
+    print("zman names and times stand apart in all three languages with both grid directions")
 
 
 LAUNCH = f"-a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {ENTRY}"
@@ -391,10 +394,81 @@ def verify_local_event():
     print("Calendar Android 11 date navigation and synthetic local event persistence passed")
 
 
+def verify_three_languages():
+    from datetime import date
+    subprocess.run(["adb", "root"], check=True, capture_output=True, text=True, timeout=45)
+    adb("wait-for-device")
+    assert adb("shell", "id", "-u").strip() == "0", "AOSP emulator root required for fixture setup"
+    assert "android.permission.INTERNET" not in adb("shell", "dumpsys", "package", PACKAGE)
+    epoch = (date(2026, 12, 29) - date(1970, 1, 1)).days
+    # This is a disposable synthetic emulator, not the owner's physical device.
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    try:
+        for lang, settings, language, menu, save, learning_daf, learning_amud in (
+            ("en-US", "Settings", "Language", "Menu", "Save", "Temurah 9", "Sukkah 37b"),
+            ("he", "הגדרות", "שפה", "תפריט", "שמור", "תמורה", "סוכה"),
+            ("yi", "איינשטעלונגען", "שפראך", "מעניו", "Save", "תמורה", "סוכה"),
+        ):
+            for theme in (1, 2):
+                set_prefs(app_language=lang, theme_choice=theme, rtl_grid=True,
+                          hebrew_months=True, zm_show=False, show_daf=True, show_amud=True)
+                adb("shell", "am", "start", "-W", "-n", ENTRY, "--el", "test_date", str(epoch))
+                active(ENTRY)
+                wait_text(menu)
+                shot(f"{lang}-{theme}-month")
+                key("KEYCODE_5")
+                active(PACKAGE + "/.DayActivity")
+                def facts(ns):
+                    txt = [n.get("text", "") for n in ns]
+                    return any(learning_daf in t for t in txt) and any(learning_amud in t and
+                        ("37b" in t if lang == "en-US" else "ע״ב" in t) for t in txt)
+                eventually("offline exact Daf and Amud", tree, facts)
+                shot(f"{lang}-{theme}-learning")
+                key("KEYCODE_BACK")
+                active(ENTRY)
+                key("KEYCODE_SOFT_LEFT")
+                wait_text(settings)
+                key("KEYCODE_4")
+                active(PACKAGE + "/.SettingsActivity")
+                wait_text(language)
+                key("KEYCODE_DPAD_CENTER")
+                eventually("three language self names", tree,
+                    lambda ns: all(has_text(ns, v) for v in ("English", "עברית", "אידיש")))
+                shot(f"{lang}-{theme}-languages")
+                key("KEYCODE_BACK")
+                active(PACKAGE + "/.SettingsActivity")
+                key("KEYCODE_BACK")
+                active(ENTRY)
+                key("KEYCODE_SOFT_RIGHT")
+                active(PACKAGE + "/.EditEventActivity")
+                wait_text(save)
+                shot(f"{lang}-{theme}-event")
+                key("KEYCODE_BACK")
+                active(ENTRY)
+                verify_no_private_data_grants()
+                print("PASS language/theme", lang, theme, flush=True)
+        # Verify both switches independently with the same exact date.
+        for daf, amud in ((False, True), (True, False)):
+            set_prefs(app_language="en-US", show_daf=daf, show_amud=amud, zm_show=False)
+            adb("shell", "am", "start", "-W", "-n", ENTRY, "--el", "test_date", str(epoch))
+            active(ENTRY)
+            key("KEYCODE_5")
+            active(PACKAGE + "/.DayActivity")
+            nodes = eventually("enabled learning row", tree, lambda ns: any(
+                ("Temurah 9" if daf else "Sukkah 37b") in n.get("text", "") for n in ns))
+            assert not any(("Sukkah 37b" if daf else "Temurah 9") in n.get("text", "") for n in nodes)
+        print("PASS: three independent languages, both themes and exact offline learning switches")
+    finally:
+        adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
+
+
 def main():
     group = sys.argv[1] if len(sys.argv) > 1 else "all"
-    assert group in ("all", "events", "provider-layout", "routes-basic", "routes-mixed"), group
+    assert group in ("all", "events", "provider-layout", "routes-basic", "routes-mixed", "languages"), group
     install("app/build/outputs/apk/debug", PACKAGE)
+    if group == "languages":
+        verify_three_languages()
+        return
     if group in ("all", "events"):
         verify_local_event()
     if group in ("all", "provider-layout"):
@@ -411,7 +485,7 @@ def main():
         subprocess.run(["adb", "root"], capture_output=True, text=True, timeout=45)
         adb("wait-for-device")
         if adb("shell", "id", "-u").strip() == "0":
-            set_prefs(zm_names=1, rtl_grid=False, hebrew_text=0)
+            set_prefs(app_language="he", rtl_grid=False, zm_24h=True)
         verify_one_copy(group)
     elif group == "all":
         verify_one_copy()

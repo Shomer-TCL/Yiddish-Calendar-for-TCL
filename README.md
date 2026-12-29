@@ -6,20 +6,20 @@ There are no ads, and the app does not use the internet. Calendar permission is 
 
 Editable events in the phone calendar can be deleted in the app after confirmation and a fresh match of the selected event and calendar access. Read-only events cannot be deleted. Deletions from synced calendars can also sync to the account.
 
-This is version 0.1.0 (package `com.shomer.calendar`). It runs on Android 5.0 and up, and it targets Android 11.
+This is version 0.1.6 (package `com.shomer.calendar`). It runs on Android 5.0 and up, and it targets Android 11.
 
 ## Features
 
-- The month grid reads right to left, with Sunday on the right. Turning Hebrew months on also turns right-to-left on; turning it off turns right-to-left off. Settings can still switch the grid by itself afterwards.
-- Hebrew dates are written in Hebrew letters. Hebrew months are the usual view: a large Hebrew day and a small Gregorian day. Gregorian months put the Gregorian day first. Switch between them with # or with Settings → Hebrew months.
+- The month grid defaults to right-to-left, with Sunday on the right. Calendar system, language and grid direction are independent choices.
+- Hebrew dates use transliterated month names and digits in English and Hebrew letters in Hebrew or Yiddish. Hebrew months are the usual view: a large Hebrew day and a small Gregorian day. Gregorian months put the Gregorian day first. Switch between them with # or with Settings → Hebrew months.
 - On Shabbos the screen shows the weekly parsha (שבת פרשת) when Show parsha is on. Saturday is labeled שבת, and an ordinary Friday is called ערב שבת.
 - Yom Tov, Chol Hamoed, fasts, Chanukah, Purim, and Rosh Chodesh have a short Hebrew label on the grid, such as פסח, ר״ה, or ר״ח. The label is shrunk or abbreviated so it never overlaps the day number. Open the day to see the full Yom Tov, Rosh Chodesh, or special Shabbos name. Shabbos, Yom Tov, and Rosh Chodesh days are tinted.
-- The day screen also shows Daf Yomi (Bavli) and the Omer count when they apply.
+- The day screen shows Daf Yomi (Bavli), Dirshu Amud Yomi (including the exact page side), and the Omer count when they apply. The learning schedules come from a compact, validated offline Hebcal dataset; each has its own display switch. [Data provenance and refresh procedure](HEBCAL_LEARNING.md).
 - **In Israel** follows the calendar used in Israel. Leave it off for the diaspora calendar.
 - **Date at nightfall** is on by default. After 8.5° nightfall, “today” becomes the next Hebrew date. **Nightfall place** uses the saved zmanim place by default (including the last saved GPS fix); you can instead fix it to Brooklyn or Jerusalem. Until a zmanim place is saved, the legacy defaults are Brooklyn for diaspora and Jerusalem for Israel. Selecting a place does not change the Israel/diaspora festival rules. If nightfall cannot be calculated for that date and place, the date changes at midnight in that place's time zone. Turning the feature off uses the phone's midnight.
 - Light and dark themes. The calendar follows the phone's setting unless one is picked in Settings.
 - Days with an event show a dot. Open the day to see the events. A new event can last one day or several (up to 30), and it can repeat every day, every week, every month, or every year. Save it to a calendar on the phone, or keep it on this phone only. Reminders can be requested for phone-calendar events; the app reports a provider reminder failure. Local-only events do not have reminders. Newly saved timed repeats use the time zone where they were created; older local events keep their existing behavior.
-- **Zmanim.** When enabled, the day screen can show a Zmanim row among the events, with sunrise and sunset (and candle lighting or havdalah on those days). OK opens the enabled times available for that date. The list can include: dawn (19.8°, 16.1°, 72 min), misheyakir (11.5°, 10.2°), sunrise, latest Shma and Tefila (MGA 19.8°, 16.1°, 72 min; GRA), midday, mincha gedola and ketana, plag (GRA, MGA 72), sunset, bein hashmashos (13.24°, 58.5 min), nightfall (7.083°, 8.5°, 42, 50, 72 min), midnight, civil dawn and dusk; plus candle lighting, Shabbos/Yom Tov ends, fast begins/ends and the chametz times on their days. All from KosherJava. Left/Right change the day, 0 goes to today, OK on a time shows its opinion. Settings → Zmanim: show on day screen, place (built-in city list, typed coordinates with time zone, or GPS), elevation, candle-lighting minutes, havdalah, Hebrew or English names, place details, simple or grouped list, seconds, 24-hour clock, and which times are shown.
+- **Zmanim.** When enabled, the day screen can show a Zmanim row among the events, with sunrise and sunset (and candle lighting or havdalah on those days). OK opens the enabled times available for that date. The list can include: dawn (19.8°, 16.1°, 72 min), misheyakir (11.5°, 10.2°), sunrise, latest Shma and Tefila (MGA 19.8°, 16.1°, 72 min; GRA), midday, mincha gedola and ketana, plag (GRA, MGA 72), sunset, bein hashmashos (13.24°, 58.5 min), nightfall (7.083°, 8.5°, 42, 50, 72 min), midnight, civil dawn and dusk; plus candle lighting, Shabbos/Yom Tov ends, fast begins/ends and the chametz times on their days. All from KosherJava. Left/Right change the day, 0 goes to today, OK on a time shows its opinion. Settings → Zmanim: show on day screen, place (built-in city list, typed coordinates with time zone, or GPS), elevation, candle-lighting minutes, havdalah, place details, simple or grouped list, seconds, 24-hour clock, and which times are shown.
 - Menu → Help explains the keys. Settings → About, then the left soft key (Keys), opens a key test that shows the code of each key the phone sends.
 
 ## Phones and screens
@@ -51,13 +51,9 @@ On New event, press OK or tap a row to change it. Days sets how long the event l
 
 ## Languages
 
-Settings opens on Language · שפראך. That row is always labeled in English and Yiddish.
+The first Settings row selects one complete language: **English**, **עברית**, or **אידיש**. All interface labels, date presentation, learning labels, time names, tips, and Help/About follow that choice. English uses transliterated Jewish calendar names; Hebrew and Yiddish use their own language, with familiar traditional names. The Yiddish Save key deliberately reads “Save.”
 
-- **English.** Hebrew dates, and Shabbos and parsha names. Menus stay in English.
-- **English + Hebrew names.** Holiday names are in Hebrew too.
-- **Yiddish.** Menus, settings, and soft-key labels are in Yiddish, and weekday names are in Hebrew. Help is shown in Yiddish, then in English.
-
-Hebrew dates, Hebrew month names, parsha names, and the short holiday labels stay in Hebrew letters in every language. Gregorian dates stay in English.
+Press 0 in Settings to return to English. Old mixed English/Hebrew menus migrate to English; old Yiddish mode migrates to Yiddish. Changing language or calendar type does not change the preferred grid direction. The app keeps existing events, calendar targets and settings.
 
 ## ROM requirements
 
@@ -85,6 +81,7 @@ The **Calendar tests** workflow runs unit tests and an Android 11 emulator journ
 
 - [Yiddish Calendar for TCL](https://github.com/UsherK62/Yiddish-Calendar-for-TCL-), Copyright (C) 2026 Yidtech-101: the original app; modified by Shomer in 2026 (zmanim, package renamed to `com.shomer.calendar`)
 - [kizitonwose/Calendar](https://github.com/kizitonwose/Calendar) (MIT), vendored with a small fork in `Calendar/` (see `Calendar/FORK_CHANGES.md`)
+- [Hebcal.com](https://www.hebcal.com/home/195/jewish-calendar-rest-api) (CC BY 4.0), compacted schedule metadata; see HEBCAL_LEARNING.md.
 - [KosherJava Zmanim](https://github.com/KosherJava/zmanim) (LGPL 2.1), used unmodified as a Gradle dependency for Hebrew dates, parsha, holidays and zmanim
 - [Noto Sans Hebrew](https://github.com/notofonts/hebrew) (SIL Open Font License 1.1), bundled in `app/src/main/res/font/`
 

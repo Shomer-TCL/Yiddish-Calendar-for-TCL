@@ -82,22 +82,22 @@ class TouchTest {
         val israel = Prefs(ctx).inIsrael
         tap(root, byText(root, "In Israel")); assertEquals(!israel, Prefs(ctx).inIsrael)
         // pick-list row -> pop-up -> tap an item
-        tap(root, byText(root, SettingsActivity.LANGUAGE_LABEL))
+        tap(root, byText(root, Prefs(ctx).text(R.string.l_language)))
         val d = dialog(); assertTrue(d.isShowing)
-        tap(d.window!!.decorView, byText(d.window!!.decorView, "Yiddish · אידיש"))
-        assertFalse(d.isShowing); assertEquals(2, Prefs(ctx).hebrewText)
+        tap(d.window!!.decorView, byText(d.window!!.decorView, "אידיש"))
+        assertFalse(d.isShowing); assertEquals(AppLanguage.YIDDISH, Prefs(ctx).language)
         // arrow row (page)
         a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); root = a.window.decorView
-        tap(root, byText(root, Ui.tr(2, "About")))
+        tap(root, byText(root, Prefs(ctx).text(R.string.l_about)))
         assertEquals(AboutActivity::class.java.name, started(a))
     }
 
     @Test fun popUpBarLabelsAreTappable() {
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); val root = a.window.decorView
-        tap(root, byText(root, SettingsActivity.LANGUAGE_LABEL))
+        tap(root, byText(root, Prefs(ctx).text(R.string.l_language)))
         val d = dialog(); val dr = d.window!!.decorView
         tap(dr, dr.findViewById(R.id.skRight)); assertFalse("Back closes", d.isShowing)
-        assertEquals(0, Prefs(ctx).hebrewText)
+        assertEquals(AppLanguage.ENGLISH, Prefs(ctx).language)
     }
 
     @Test fun softKeyLabelsRespondToTaps() {
@@ -177,7 +177,7 @@ class TouchTest {
 
     @Test fun editEventRowsOpenPopUpsByTap() {
         val a = Robolectric.buildActivity(EditEventActivity::class.java).setup().get(); val root = a.window.decorView
-        val time = byText(root, Ui.tr(0, "All day"))
+        val time = byText(root, Prefs(ctx).text(R.string.l_all_day))
         tap(root, time)
         val d = dialog(); assertTrue(d.isShowing)
         val dr = d.window!!.decorView

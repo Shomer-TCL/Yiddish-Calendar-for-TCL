@@ -42,7 +42,7 @@ class ZmanimProvider : ContentProvider() {
 
         /** Settings keys that change what the provider returns. */
         fun affects(key: String?): Boolean =
-            key == null || key.startsWith("zm_") || key == "in_israel" || key == "hebrew_text"
+            key == null || key.startsWith("zm_") || key == "in_israel" || key == "app_language" || key == "hebrew_text"
 
         fun notifyChanged(context: Context) {
             runCatching { context.contentResolver.notifyChange(CONTENT_URI, null) }

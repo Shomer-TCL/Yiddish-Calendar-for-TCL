@@ -71,7 +71,6 @@ open class ZmanimActivity : BaseActivity() {
         render()
     }
 
-    private val heUi get() = prefs.hebrewText >= 2
 
     private fun render(keepFocusedTime: Boolean = true) {
         val wanted = if (keepFocusedTime) {
@@ -82,7 +81,7 @@ open class ZmanimActivity : BaseActivity() {
         rows.removeAllViews()
         focusRows.clear()
         val p = palette
-        setHeader(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregShort(date).substringAfter(' '))
+        setHeader(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregMonthDay(date))
         findViewById<TextView>(R.id.headerRight).textSize = 14f
 
         val place = prefs.zmPlace
@@ -92,10 +91,10 @@ open class ZmanimActivity : BaseActivity() {
         if (prefs.zmShowPlace) {
             hint.visibility = View.GONE
             val card = sectionCard(this).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(4f) }
-            card.addView(line(tr("Place"), place.name, p.text, 12f))
-            card.addView(line(tr("Time zone"), place.tz, p.text, 12f))
+            card.addView(line(t(R.string.l_place), place.name, p.text, 12f))
+            card.addView(line(t(R.string.l_time_zone), place.tz, p.text, 12f))
             val elev = if (prefs.zmElevation > 0) " · ${prefs.zmElevation.toInt()} m" else ""
-            card.addView(line(tr("Location"), "\u2066%.4f, %.4f\u2069".format(java.util.Locale.US, place.lat, place.lon) + elev, p.text, 12f))
+            card.addView(line(t(R.string.l_location), "\u2066%.4f, %.4f\u2069".format(java.util.Locale.US, place.lat, place.lon) + elev, p.text, 12f))
             rows.addView(card)
         } else {
             hint.visibility = View.VISIBLE
@@ -103,9 +102,9 @@ open class ZmanimActivity : BaseActivity() {
         }
 
         val items = Zmanim.forDay(prefs, date)
-        val groups = if (heUi || Zmanim.hebrewNames(prefs)) Zmanim.GROUPS_HE else Zmanim.GROUPS
+        val groups = Zmanim.groups(prefs)
         var lastGroup = -1
-        if (items.isEmpty()) rows.addView(line(tr("No times. Sun does not rise or set here today, or all are hidden."), "", p.sub, 13f))
+        if (items.isEmpty()) rows.addView(line(t(R.string.l_no_times_sun_does_not_rise_or_set_here_today_or_all_are_hidden), "", p.sub, 13f))
         for (it in items) {
             if (prefs.zmGrouped && it.def.group != lastGroup) {
                 lastGroup = it.def.group
@@ -114,7 +113,7 @@ open class ZmanimActivity : BaseActivity() {
             rows.addView(zmanRow(it))
         }
         val hasTimes = focusRows.isNotEmpty()
-        setSoftKeys(getString(R.string.sk_menu), if (hasTimes) getString(R.string.sk_open) else "", getString(R.string.sk_back))
+        setSoftKeys(t(R.string.sk_menu), if (hasTimes) t(R.string.sk_open) else "", t(R.string.sk_back))
         scroll.isFocusable = !hasTimes
         if (hasTimes) {
             val matching = wanted?.let { id -> focusRows.indexOfFirst { it.tag == id } } ?: -1
@@ -161,8 +160,7 @@ open class ZmanimActivity : BaseActivity() {
     private fun details(item: Zmanim.Item) {
         KeyDialog(this).title(Zmanim.format(prefs, item.time, item.def.late, seconds = true))
             .line(item.label)
-            .line(if (Zmanim.hebrewNames(prefs)) item.def.en else item.def.he)
-            .line(item.def.note)
+            .line(Zmanim.note(prefs, item.def))
             .show()
     }
 
@@ -187,8 +185,8 @@ open class ZmanimActivity : BaseActivity() {
 
     override fun onLeftSoft() {
         KeyDialog(this)
-            .item("Zmanim settings") { startActivity(Intent(this, ZmanimSettingsActivity::class.java)) }
-            .item("Today") { date = luach.today(); index = 0; render(keepFocusedTime = false) }
+            .item(t(R.string.l_zmanim_settings)) { startActivity(Intent(this, ZmanimSettingsActivity::class.java)) }
+            .item(t(R.string.l_today)) { date = luach.today(); index = 0; render(keepFocusedTime = false) }
             .show()
     }
 

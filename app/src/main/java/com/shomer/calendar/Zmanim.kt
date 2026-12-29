@@ -20,63 +20,62 @@ data class Place(val name: String, val lat: Double, val lon: Double, val tz: Str
  */
 object Zmanim {
     /** Groups, in order: 0 dawn, 1 morning, 2 afternoon, 3 evening/night, 4 Shabbos/Yom Tov/fast/chametz (only on those days). */
-    val GROUPS = listOf("Dawn", "Morning", "Afternoon", "Evening", "Shabbos & Yom Tov")
-    val GROUPS_HE = listOf("פארטאג", "פרימארגן", "נאכמיטאג", "אוונט", "שבת און יום טוב")
+    fun groups(prefs: Prefs) = listOf(prefs.text(R.string.l_dawn), prefs.text(R.string.l_morning), prefs.text(R.string.l_afternoon), prefs.text(R.string.l_evening), prefs.text(R.string.l_shabbos_yom_tov))
 
     /**
      * One zman. [late] = round the minute UP when seconds are hidden (it is a start: alos, netz, mincha, tzeis);
      * otherwise DOWN (it is a deadline: sof zman, shkiah, candle lighting).
      */
     class Def(
-        val id: String, val en: String, val he: String, val group: Int, val late: Boolean,
-        val note: String, val main: Boolean = false,
+        val id: String, val nameRes: Int, val group: Int, val late: Boolean,
+        val noteRes: Int, val main: Boolean = false,
         val calc: (ComprehensiveZmanimCalendar, Prefs) -> Instant?,
     )
 
     private fun ComprehensiveZmanimCalendar.afterSunset(min: Long): Instant? = seaLevelSunset?.plusSeconds(min * 60)
 
     val ALL: List<Def> = listOf(
-        Def("alos198", "Dawn 19.8°", "עלות השחר 19.8°", 0, true, "Sun 19.8° below the horizon (90 min. in Jerusalem, equinox)") { c, _ -> c.alos19Point8Degrees },
-        Def("alos161", "Dawn 16.1°", "עלות השחר 16.1°", 0, true, "Sun 16.1° below the horizon (72 min. in Jerusalem, equinox)") { c, _ -> c.alos16Point1Degrees },
-        Def("alos72", "Dawn 72 min", "עלות השחר 72'", 0, true, "72 fixed minutes before sunrise", main = true) { c, _ -> c.alos72Minutes },
-        Def("mishey115", "Misheyakir 11.5°", "משיכיר 11.5° (טלית)", 0, true, "Earliest talis and tefillin, sun 11.5° below the horizon", main = true) { c, _ -> c.misheyakir11Point5Degrees },
-        Def("mishey102", "Misheyakir 10.2°", "משיכיר 10.2° (מחמיר)", 0, true, "Stricter misheyakir, sun 10.2° below the horizon") { c, _ -> c.misheyakir10Point2Degrees },
-        Def("civilDawn", "Civil dawn", "שחר אזרחי", 0, true, "Sun 6° below the horizon") { c, _ -> c.beginCivilTwilight },
-        Def("sunrise", "Sunrise (Netz)", "הנץ החמה (נץ)", 1, true, "Sunrise; uses elevation if set", main = true) { c, _ -> c.sunrise },
-        Def("shmaMga198", "Shma MGA 19.8°", "קריאת שמע: מג״א 19.8°", 1, false, "Latest Shma, Magen Avraham, day from dawn 19.8° to nightfall 19.8°") { c, _ -> c.sofZmanShmaMGA19Point8Degrees },
-        Def("shmaMga161", "Shma MGA 16.1°", "קריאת שמע: מג״א 16.1°", 1, false, "Latest Shma, Magen Avraham, day from dawn 16.1° to nightfall 16.1°") { c, _ -> c.sofZmanShmaMGA16Point1Degrees },
-        Def("shmaMga72", "Shma MGA 72 min", "קריאת שמע: מג״א 72'", 1, false, "Latest Shma, Magen Avraham, day from 72 min before sunrise to 72 min after sunset", main = true) { c, _ -> c.sofZmanShmaMGA72Minutes },
-        Def("shmaGra", "Shma GRA", "קריאת שמע: גר״א", 1, false, "Latest Shma, Gra and Baal Hatanya: 3 hours (zmaniyos) after sunrise", main = true) { c, _ -> c.sofZmanShmaGRA },
-        Def("tfilaMga198", "Tefila MGA 19.8°", "תפילה: מג״א 19.8°", 1, false, "Latest Shacharis, Magen Avraham 19.8°") { c, _ -> c.sofZmanTfilaMGA19Point8Degrees },
-        Def("tfilaMga161", "Tefila MGA 16.1°", "תפילה: מג״א 16.1°", 1, false, "Latest Shacharis, Magen Avraham 16.1°") { c, _ -> c.sofZmanTfilaMGA16Point1Degrees },
-        Def("tfilaMga72", "Tefila MGA 72 min", "תפילה: מג״א 72'", 1, false, "Latest Shacharis, Magen Avraham 72 min", main = true) { c, _ -> c.sofZmanTfilaMGA72Minutes },
-        Def("tfilaGra", "Tefila GRA", "תפילה: גר״א", 1, false, "Latest Shacharis, Gra: 4 hours (zmaniyos) after sunrise", main = true) { c, _ -> c.sofZmanTfilaGRA },
-        Def("chatzos", "Midday (Chatzos)", "חצות היום", 2, true, "Halfway between sunrise and sunset", main = true) { c, _ -> c.chatzosHayom },
-        Def("minchaGedGra", "Mincha gedola GRA", "מנחה גדולה: גר״א", 2, true, "Earliest Mincha: half an hour (zmanis) after midday", main = true) { c, _ -> c.minchaGedolaGRA },
-        Def("minchaGed72", "Mincha gedola MGA 72", "מנחה גדולה: מג״א 72'", 2, true, "Earliest Mincha, Magen Avraham 72 min") { c, _ -> c.minchaGedola72Minutes },
-        Def("minchaKetGra", "Mincha ketana GRA", "מנחה קטנה: גר״א", 2, true, "9.5 hours (zmaniyos) after sunrise", main = true) { c, _ -> c.minchaKetanaGRA },
-        Def("minchaKet72", "Mincha ketana MGA 72", "מנחה קטנה: מג״א 72'", 2, true, "Mincha ketana, Magen Avraham 72 min") { c, _ -> c.minchaKetana72Minutes },
-        Def("plagGra", "Plag hamincha GRA", "פלג המנחה: גר״א", 2, true, "10.75 hours (zmaniyos) after sunrise", main = true) { c, _ -> c.plagHaminchaGRA },
-        Def("plag72", "Plag hamincha MGA 72", "פלג המנחה: מג״א 72'", 2, true, "Plag hamincha, Magen Avraham 72 min") { c, _ -> c.plagHamincha72Minutes },
-        Def("sunset", "Sunset (Shkiah)", "שקיעת החמה (שקיעה)", 3, false, "Sunset; uses elevation if set", main = true) { c, _ -> c.sunset },
-        Def("bhsRt1324", "Bein hashmashos 13.24°", "בין השמשות 13.24°", 3, false, "Rabbeinu Tam bein hashmashos, sun 13.24° below") { c, _ -> c.bainHashmashosRT13Point24Degrees },
-        Def("bhsRt585", "Bein hashmashos 58.5 min", "בין השמשות 58.5'", 3, false, "Rabbeinu Tam bein hashmashos, 58.5 min after sunset") { c, _ -> c.bainHashmashosRT58Point5Minutes },
-        Def("civilDusk", "Civil dusk", "דמדומים אזרחיים", 3, true, "Sun 6° below the horizon") { c, _ -> c.endCivilTwilight },
-        Def("tzeis7083", "Nightfall 7.083°", "צאת הכוכבים 7.083°", 3, true, "3 medium stars, sun 7.083° below") { c, _ -> c.tzaisGeonim7Point083Degrees },
-        Def("tzeis85", "Nightfall 8.5°", "צאת הכוכבים 8.5°", 3, true, "3 small stars, sun 8.5° below", main = true) { c, _ -> c.tzaisGeonim8Point5Degrees },
-        Def("tzeis42", "Nightfall 42 min", "צאת הכוכבים 42'", 3, true, "42 fixed minutes after sunset") { c, _ -> c.afterSunset(42) },
-        Def("tzeis50", "Nightfall 50 min", "צאת הכוכבים 50'", 3, true, "50 fixed minutes after sunset") { c, _ -> c.afterSunset(50) },
-        Def("tzeis72", "Nightfall 72 min (R\"T)", "צאת הכוכבים 72' (ר״ת)", 3, true, "Rabbeinu Tam: 72 fixed minutes after sunset", main = true) { c, _ -> c.afterSunset(72) },
-        Def("chatzosLayla", "Midnight (Chatzos)", "חצות הלילה", 3, false, "Halfway between sunset and the next sunrise", main = true) { c, _ -> c.chatzosHalayla },
+        Def("alos198", R.string.zm_alos198, 0, true, R.string.zm_note_alos198) { c, _ -> c.alos19Point8Degrees },
+        Def("alos161", R.string.zm_alos161, 0, true, R.string.zm_note_alos161) { c, _ -> c.alos16Point1Degrees },
+        Def("alos72", R.string.zm_alos72, 0, true, R.string.zm_note_alos72, main = true) { c, _ -> c.alos72Minutes },
+        Def("mishey115", R.string.zm_mishey115, 0, true, R.string.zm_note_mishey115, main = true) { c, _ -> c.misheyakir11Point5Degrees },
+        Def("mishey102", R.string.zm_mishey102, 0, true, R.string.zm_note_mishey102) { c, _ -> c.misheyakir10Point2Degrees },
+        Def("civilDawn", R.string.zm_civildawn, 0, true, R.string.zm_note_civildawn) { c, _ -> c.beginCivilTwilight },
+        Def("sunrise", R.string.zm_sunrise, 1, true, R.string.zm_note_sunrise, main = true) { c, _ -> c.sunrise },
+        Def("shmaMga198", R.string.zm_shmamga198, 1, false, R.string.zm_note_shmamga198) { c, _ -> c.sofZmanShmaMGA19Point8Degrees },
+        Def("shmaMga161", R.string.zm_shmamga161, 1, false, R.string.zm_note_shmamga161) { c, _ -> c.sofZmanShmaMGA16Point1Degrees },
+        Def("shmaMga72", R.string.zm_shmamga72, 1, false, R.string.zm_note_shmamga72, main = true) { c, _ -> c.sofZmanShmaMGA72Minutes },
+        Def("shmaGra", R.string.zm_shmagra, 1, false, R.string.zm_note_shmagra, main = true) { c, _ -> c.sofZmanShmaGRA },
+        Def("tfilaMga198", R.string.zm_tfilamga198, 1, false, R.string.zm_note_tfilamga198) { c, _ -> c.sofZmanTfilaMGA19Point8Degrees },
+        Def("tfilaMga161", R.string.zm_tfilamga161, 1, false, R.string.zm_note_tfilamga161) { c, _ -> c.sofZmanTfilaMGA16Point1Degrees },
+        Def("tfilaMga72", R.string.zm_tfilamga72, 1, false, R.string.zm_note_tfilamga72, main = true) { c, _ -> c.sofZmanTfilaMGA72Minutes },
+        Def("tfilaGra", R.string.zm_tfilagra, 1, false, R.string.zm_note_tfilagra, main = true) { c, _ -> c.sofZmanTfilaGRA },
+        Def("chatzos", R.string.zm_chatzos, 2, true, R.string.zm_note_chatzos, main = true) { c, _ -> c.chatzosHayom },
+        Def("minchaGedGra", R.string.zm_minchagedgra, 2, true, R.string.zm_note_minchagedgra, main = true) { c, _ -> c.minchaGedolaGRA },
+        Def("minchaGed72", R.string.zm_minchaged72, 2, true, R.string.zm_note_minchaged72) { c, _ -> c.minchaGedola72Minutes },
+        Def("minchaKetGra", R.string.zm_minchaketgra, 2, true, R.string.zm_note_minchaketgra, main = true) { c, _ -> c.minchaKetanaGRA },
+        Def("minchaKet72", R.string.zm_minchaket72, 2, true, R.string.zm_note_minchaket72) { c, _ -> c.minchaKetana72Minutes },
+        Def("plagGra", R.string.zm_plaggra, 2, true, R.string.zm_note_plaggra, main = true) { c, _ -> c.plagHaminchaGRA },
+        Def("plag72", R.string.zm_plag72, 2, true, R.string.zm_note_plag72) { c, _ -> c.plagHamincha72Minutes },
+        Def("sunset", R.string.zm_sunset, 3, false, R.string.zm_note_sunset, main = true) { c, _ -> c.sunset },
+        Def("bhsRt1324", R.string.zm_bhsrt1324, 3, false, R.string.zm_note_bhsrt1324) { c, _ -> c.bainHashmashosRT13Point24Degrees },
+        Def("bhsRt585", R.string.zm_bhsrt585, 3, false, R.string.zm_note_bhsrt585) { c, _ -> c.bainHashmashosRT58Point5Minutes },
+        Def("civilDusk", R.string.zm_civildusk, 3, true, R.string.zm_note_civildusk) { c, _ -> c.endCivilTwilight },
+        Def("tzeis7083", R.string.zm_tzeis7083, 3, true, R.string.zm_note_tzeis7083) { c, _ -> c.tzaisGeonim7Point083Degrees },
+        Def("tzeis85", R.string.zm_tzeis85, 3, true, R.string.zm_note_tzeis85, main = true) { c, _ -> c.tzaisGeonim8Point5Degrees },
+        Def("tzeis42", R.string.zm_tzeis42, 3, true, R.string.zm_note_tzeis42) { c, _ -> c.afterSunset(42) },
+        Def("tzeis50", R.string.zm_tzeis50, 3, true, R.string.zm_note_tzeis50) { c, _ -> c.afterSunset(50) },
+        Def("tzeis72", R.string.zm_tzeis72, 3, true, R.string.zm_note_tzeis72, main = true) { c, _ -> c.afterSunset(72) },
+        Def("chatzosLayla", R.string.zm_chatzoslayla, 3, false, R.string.zm_note_chatzoslayla, main = true) { c, _ -> c.chatzosHalayla },
         // Group 4: only on the days they apply (see special()).
-        Def("candles", "Candle lighting", "הדלקת נרות", 4, false, "Minutes before sunset: Settings → Zmanim → Candle lighting", main = true) { c, _ -> c.candleLighting },
-        Def("havdalah", "Shabbos / Yom Tov ends", "מוצאי שבת / יום טוב", 4, true, "Settings → Zmanim → Havdalah", main = true) { c, p -> havdalah(c, p) },
-        Def("fastBegins", "Fast begins", "התחלת התענית", 4, false, "Dawn 16.1° (Yom Kippur and Tisha B'Av: sunset before)", main = true) { c, _ -> c.alos16Point1Degrees },
-        Def("fastEnds", "Fast ends", "סוף התענית", 4, true, "Nightfall 7.083°", main = true) { c, _ -> c.tzaisGeonim7Point083Degrees },
-        Def("chametzEatMga", "Eat chametz until MGA", "סוף זמן אכילת חמץ: מג״א", 4, false, "Erev Pesach, Magen Avraham 72 min", main = true) { c, _ -> c.sofZmanAchilasChametzMGA72Minutes },
-        Def("chametzEatGra", "Eat chametz until GRA", "סוף זמן אכילת חמץ: גר״א", 4, false, "Erev Pesach, Gra", main = true) { c, _ -> c.sofZmanAchilasChametzGRA },
-        Def("chametzBurnMga", "Burn chametz until MGA", "סוף זמן ביעור חמץ: מג״א", 4, false, "Erev Pesach, Magen Avraham 72 min", main = true) { c, _ -> c.sofZmanBiurChametzMGA72Minutes },
-        Def("chametzBurnGra", "Burn chametz until GRA", "סוף זמן ביעור חמץ: גר״א", 4, false, "Erev Pesach, Gra", main = true) { c, _ -> c.sofZmanBiurChametzGRA },
+        Def("candles", R.string.zm_candles, 4, false, R.string.zm_note_candles, main = true) { c, _ -> c.candleLighting },
+        Def("havdalah", R.string.zm_havdalah, 4, true, R.string.zm_note_havdalah, main = true) { c, p -> havdalah(c, p) },
+        Def("fastBegins", R.string.zm_fastbegins, 4, false, R.string.zm_note_fastbegins, main = true) { c, _ -> c.alos16Point1Degrees },
+        Def("fastEnds", R.string.zm_fastends, 4, true, R.string.zm_note_fastends, main = true) { c, _ -> c.tzaisGeonim7Point083Degrees },
+        Def("chametzEatMga", R.string.zm_chametzeatmga, 4, false, R.string.zm_note_chametzeatmga, main = true) { c, _ -> c.sofZmanAchilasChametzMGA72Minutes },
+        Def("chametzEatGra", R.string.zm_chametzeatgra, 4, false, R.string.zm_note_chametzeatgra, main = true) { c, _ -> c.sofZmanAchilasChametzGRA },
+        Def("chametzBurnMga", R.string.zm_chametzburnmga, 4, false, R.string.zm_note_chametzburnmga, main = true) { c, _ -> c.sofZmanBiurChametzMGA72Minutes },
+        Def("chametzBurnGra", R.string.zm_chametzburngra, 4, false, R.string.zm_note_chametzburngra, main = true) { c, _ -> c.sofZmanBiurChametzGRA },
     )
 
     val CANDLE_CHOICES = listOf(15, 18, 20, 22, 24, 30, 40)
@@ -100,9 +99,10 @@ object Zmanim {
     }
 
     /** Hebrew-letter zman names? 0 = follow the language setting (Hebrew names from "English + Hebrew names" up), 1 Hebrew, 2 English. */
-    fun hebrewNames(prefs: Prefs) = when (prefs.zmNames) { 1 -> true; 2 -> false; else -> prefs.hebrewText >= 1 }
+    fun hebrewNames(prefs: Prefs) = prefs.language.rtl
 
-    fun name(prefs: Prefs, d: Def) = if (hebrewNames(prefs)) d.he else d.en
+    fun name(prefs: Prefs, d: Def) = prefs.text(d.nameRes)
+    fun note(prefs: Prefs, d: Def) = prefs.text(d.noteRes)
 
     /**
      * All zmanim to show for [date], in time order inside each group. Special entries (candles, havdalah, fast,
@@ -113,9 +113,8 @@ object Zmanim {
         val j = JewishCalendar(date).apply { inIsrael = prefs.inIsrael }
         val tomorrow = JewishCalendar(date.plusDays(1)).apply { inIsrael = prefs.inIsrael }
         val hidden = prefs.zmHidden
-        val he = hebrewNames(prefs)
         val out = mutableListOf<Item>()
-        fun add(d: Def, t: Instant?, label: String = if (he) d.he else d.en) {
+        fun add(d: Def, t: Instant?, label: String = name(prefs, d)) {
             if (t != null && (all || d.id !in hidden)) out += Item(d, t, label)
         }
         for (d in ALL) if (d.group < 4) add(d, runCatching { d.calc(c, prefs) }.getOrNull())
@@ -126,11 +125,11 @@ object Zmanim {
         // the second, or Shabbos into Yom Tov) it is lit after nightfall, at the havdalah time.
         if (j.hasCandleLighting()) {
             val d = byId.getValue("candles")
-            if (j.isAssurBemelacha) add(d, havdalah(c, prefs), if (he) "הדלקת נרות (נאך צאת)" else "Candle lighting (after nightfall)")
+            if (j.isAssurBemelacha) add(d, havdalah(c, prefs), prefs.text(R.string.l_candle_lighting_after_nightfall))
             else add(d, runCatching { c.candleLighting }.getOrNull())
         } else if (j.isAssurBemelacha) {
             val d = byId.getValue("havdalah")
-            val label = if (j.dayOfWeek == 7) (if (he) "מוצאי שבת" else "Shabbos ends") else (if (he) "מוצאי יום טוב" else "Yom Tov ends")
+            val label = if (j.dayOfWeek == 7) prefs.text(R.string.l_shabbos_ends) else prefs.text(R.string.l_yom_tov_ends)
             add(d, havdalah(c, prefs), label)
         }
         val tIdx = tomorrow.yomTovIndex
@@ -163,13 +162,12 @@ object Zmanim {
             seconds -> "h:mm:ss a"
             else -> "h:mm a"
         }
-        return DateTimeFormatter.ofPattern(pat, Locale.US).format(shown)
+        return DateTimeFormatter.ofPattern(pat, prefs.language.locale).format(shown)
     }
 
     // ---- Bundled places (offline). Coordinates to 4 decimals; no elevation (set it in Settings if wanted). ----
 
-    val REGIONS = listOf("USA & Canada", "Israel", "Europe", "Other")
-    val REGIONS_HE = listOf("אמעריקע און קאנאדע", "ארץ ישראל", "אייראפע", "אנדערע")
+    fun regions(prefs: Prefs) = listOf(prefs.text(R.string.l_usa_canada), prefs.text(R.string.l_israel), prefs.text(R.string.l_europe), prefs.text(R.string.l_other))
 
     private const val NY = "America/New_York"
     private const val IL = "Asia/Jerusalem"

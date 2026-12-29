@@ -59,6 +59,7 @@ abstract class BaseActivity : AppCompatActivity() {
     lateinit var luach: Luach
     lateinit var events: EventRepository
     /** The look this screen was drawn in. */
+    private lateinit var drawnLanguage: AppLanguage
     var light = false
         private set
     /** Pop-ups showing. The screen is not rebuilt under one: what is being typed or chosen in it would be lost. */
@@ -66,7 +67,8 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
-        UiDir.rtl = prefs.rtlGrid
+        drawnLanguage = prefs.language
+        UiDir.rtl = prefs.language.rtl
         light = prefs.isLight(this)
         setTheme(if (light) R.style.Theme_YC_Light else R.style.Theme_YC_Dark)
         if (android.os.Build.VERSION.SDK_INT < 26) theme.applyStyle(R.style.YC_SystemFont, true)
@@ -95,14 +97,14 @@ abstract class BaseActivity : AppCompatActivity() {
 
     /** Rebuilds the screen in the look now in force, at the same place. True if it is being rebuilt. */
     fun redrawIfLookChanged(): Boolean {
-        if (isFinishing || isDestroyed || light == prefs.isLight(this) || openPopups > 0 || !canRedraw()) return false
+        if (isFinishing || isDestroyed || (light == prefs.isLight(this) && drawnLanguage == prefs.language) || openPopups > 0 || !canRedraw()) return false
         recreate()
         return true
     }
 
-    /** Whole UI follows Settings → Right-to-left. The soft-key bar stays LTR so labels match the physical keys. */
+    /** UI follows the app language; the month grid uses its separate direction setting. The soft-key bar stays LTR so labels match the physical keys. */
     fun applyUiDirection() {
-        val rtl = prefs.rtlGrid
+        val rtl = prefs.language.rtl
         UiDir.rtl = rtl
         window?.decorView?.applyUiDir(rtl)
         findViewById<View>(R.id.softBar)?.layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -118,18 +120,18 @@ abstract class BaseActivity : AppCompatActivity() {
         if (!redrawIfLookChanged()) applyUiDirection()
     }
 
-    /** UI word in the user's Hebrew-text level (English unless "Everything"). */
-    fun tr(s: String): String = Ui.tr(prefs.hebrewText, s)
+    /** Resolve a localized, keyed UI resource. */
+    fun t(id: Int, vararg args: Any): String = prefs.text(id, *args)
 
     fun setHeader(title: String, right: String = "") {
-        findViewById<TextView>(R.id.headerTitle).text = tr(title)
+        findViewById<TextView>(R.id.headerTitle).text = title
         findViewById<TextView>(R.id.headerRight).text = right
     }
 
     /** Sets the three bar labels; an empty label hides that slot (the key then does nothing visible). */
     fun setSoftKeys(left: String, center: String, right: String) {
         val bar = findViewById<View>(R.id.softBar)
-        bindBar(bar, tr(left), tr(center), tr(right))
+        bindBar(bar, left, center, right)
         // Touch phones: tapping a label does what its key does (D-pad/keys are unchanged).
         bindBarTaps(bar,
             left = if (left.isEmpty()) null else ({ onLeftSoft() }),
@@ -199,8 +201,8 @@ abstract class BaseActivity : AppCompatActivity() {
         Motion.pressFlash(v, this)
     }
 
-    /** "Settings", plus the English word in Yiddish mode so it can always be found (language escape). */
-    fun settingsLabel(): String = if (prefs.hebrewText >= 2) "הגדרות · Settings" else getString(R.string.settings)
+    /** Localized Settings label. */
+    fun settingsLabel(): String = t(R.string.settings)
 
     /** About is its own one-screen page (Menu → About and Settings → About). */
     fun about() {
@@ -211,7 +213,7 @@ abstract class BaseActivity : AppCompatActivity() {
 
     /** Toast text follows the string's first strong character, even when the window is RTL. */
     fun toast(msg: String, long: Boolean = false) {
-        Toast.makeText(this, bidiIsolate(tr(msg)), if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, bidiIsolate(msg), if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
 
 

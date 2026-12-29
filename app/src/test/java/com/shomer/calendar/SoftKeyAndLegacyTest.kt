@@ -157,29 +157,32 @@ class SoftKeyAndLegacyTest {
         else -> emptyList()
     }
 
-    @Test fun languageRowIsBilingualFirstAndZeroResetsToEnglish() {
-        val prefs = Prefs(ctx); prefs.hebrewText = 2
+    @Test fun languageRowIsFirstAndZeroResetsToEnglish() {
+        val prefs = Prefs(ctx); prefs.language = AppLanguage.YIDDISH
         val ctl = Robolectric.buildActivity(SettingsActivity::class.java).setup()
         val all = texts(ctl.get().findViewById(android.R.id.content))
-        val firstRow = all.indexOfFirst { it == SettingsActivity.LANGUAGE_LABEL }
-        assertTrue("bilingual label shown in Yiddish mode: $all", firstRow >= 0)
-        assertTrue("value is bilingual", all.contains("Yiddish · אידיש"))
-        assertTrue("header keeps the English word", all.any { it.contains("Settings") })
-        // it is the first row: only the header and the section title come before it
-        assertTrue("first row: $all", all.take(firstRow).none { it in listOf("Theme", "In Israel", "Show parsha") })
+        val firstRow = all.indexOfFirst { it == prefs.text(R.string.l_language) }
+        assertTrue("language label in Yiddish mode: $all", firstRow >= 0)
+        assertTrue(all.contains("אידיש"))
+        assertTrue(all.contains("איינשטעלונגען"))
+        assertFalse(all.contains("Settings"))
         ShadowSystemClock.advanceBy(Duration.ofMillis(50))
         press(ctl.get(), KeyEvent.KEYCODE_0)
-        assertEquals(0, Prefs(ctx).hebrewText)
-        for (level in 0..1) { prefs.hebrewText = level
+        assertEquals(AppLanguage.ENGLISH, Prefs(ctx).language)
+        for (lang in AppLanguage.entries) {
+            prefs.language = lang
             val t = texts(Robolectric.buildActivity(SettingsActivity::class.java).setup().get().findViewById(android.R.id.content))
-            assertTrue(t.contains(SettingsActivity.LANGUAGE_LABEL)) }
+            assertTrue(t.contains(prefs.text(R.string.l_language)))
+            assertTrue(t.contains(lang.display))
+        }
     }
 
-    @Test fun menuSettingsItemKeepsEnglishInYiddishMode() {
-        Prefs(ctx).hebrewText = 2
-        val a = main()
-        assertEquals("הגדרות · Settings", a.settingsLabel())
-        Prefs(ctx).hebrewText = 0
+    @Test fun menuSettingsItemUsesLanguageOnly() {
+        Prefs(ctx).language = AppLanguage.YIDDISH
+        assertEquals("איינשטעלונגען", main().settingsLabel())
+        Prefs(ctx).language = AppLanguage.HEBREW
+        assertEquals("הגדרות", main().settingsLabel())
+        Prefs(ctx).language = AppLanguage.ENGLISH
         assertEquals("Settings", main().settingsLabel())
     }
 
@@ -226,12 +229,12 @@ class LegacyApiSmokeTest {
         val m = Robolectric.buildActivity(MainActivity::class.java).setup().get()   // also asks calendar permission
         assertFalse(m.isFinishing)
         val l = Luach(ctx, Prefs(ctx))
-        assertEquals("פסח", l.cellLabel(LocalDate.of(2027, 4, 22)))   // java.time + KosherJava
+        assertEquals("Pes", l.cellLabel(LocalDate.of(2027, 4, 22)))   // java.time + KosherJava
         for (c in listOf(SettingsActivity::class.java, AboutActivity::class.java, EditEventActivity::class.java, KeyTestActivity::class.java))
             assertNotNull(Robolectric.buildActivity(c).setup().get())
         assertNotNull(Robolectric.buildActivity(DayActivity::class.java,
             Intent(ctx, DayActivity::class.java).putExtra(DayActivity.EXTRA_DATE, LocalDate.of(2027, 1, 23).toEpochDay())).setup().get())
-        Prefs(ctx).hebrewText = 2
+        Prefs(ctx).language = AppLanguage.YIDDISH
         assertNotNull(Robolectric.buildActivity(SettingsActivity::class.java).setup().get())
     }
 }

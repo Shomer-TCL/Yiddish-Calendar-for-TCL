@@ -37,43 +37,40 @@ class ZmanimSettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
-        setHeader(if (prefs.hebrewText >= 2) "זמנים · Zmanim" else "Zmanim")
-        setSoftKeys("", getString(R.string.sk_select), getString(R.string.sk_back))
+        setHeader(t(R.string.l_zmanim))
+        setSoftKeys("", t(R.string.sk_select), t(R.string.sk_back))
         findViewById<TextView>(R.id.hint).visibility = View.GONE
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
         val rows = findViewById<LinearLayout>(R.id.rows)
         rows.setPadding(0, dp(2f), 0, dp(10f))
 
-        section(rows, "Zmanim", first = true) { card ->
-            toggle(card, "Show on day screen", { prefs.zmShow }) { prefs.zmShow = !prefs.zmShow }
-            add(card, SettingRow(this, "Place", SettingRow.Kind.CHOICE, { prefs.zmPlace.name }, onOk = { pickSource() }))
-            add(card, SettingRow(this, "Elevation", SettingRow.Kind.CHOICE,
-                { if (prefs.zmElevation > 0) "${prefs.zmElevation.toInt()} m" else tr("None") }, onOk = { pickElevation() }))
-            choice(card, "Candle lighting", Zmanim.CANDLE_CHOICES.map { "$it ${tr("min before sunset")}" },
+        section(rows, t(R.string.l_zmanim), first = true) { card ->
+            toggle(card, t(R.string.l_show_on_day_screen), { prefs.zmShow }) { prefs.zmShow = !prefs.zmShow }
+            add(card, SettingRow(this, t(R.string.l_place), SettingRow.Kind.CHOICE, { prefs.zmPlace.name }, onOk = { pickSource() }))
+            add(card, SettingRow(this, t(R.string.l_elevation), SettingRow.Kind.CHOICE,
+                { if (prefs.zmElevation > 0) "${prefs.zmElevation.toInt()} m" else t(R.string.l_none) }, onOk = { pickElevation() }))
+            choice(card, t(R.string.l_candle_lighting), Zmanim.CANDLE_CHOICES.map { "$it ${t(R.string.l_min_before_sunset)}" },
                 { Zmanim.CANDLE_CHOICES.indexOf(prefs.zmCandle).coerceAtLeast(0) }) { prefs.zmCandle = Zmanim.CANDLE_CHOICES[it] }
-            choice(card, "Havdalah", Zmanim.HAVDALAH_CHOICES.map { if (it == 0) tr("Nightfall 8.5°") else "$it ${tr("min after sunset")}" },
+            choice(card, t(R.string.l_havdalah), Zmanim.HAVDALAH_CHOICES.map { if (it == 0) t(R.string.l_nightfall_8_5) else "$it ${t(R.string.l_min_after_sunset)}" },
                 { Zmanim.HAVDALAH_CHOICES.indexOf(prefs.zmHavdalah).coerceAtLeast(0) }) { prefs.zmHavdalah = Zmanim.HAVDALAH_CHOICES[it] }
         }
 
-        section(rows, "Display") { card ->
-            choice(card, "Zman names", listOf("Follow language", "Hebrew · עברית", "English"), { prefs.zmNames }) {
-                prefs.zmNames = it; recreate()
-            }
-            toggle(card, "Show place details", { prefs.zmShowPlace }) { prefs.zmShowPlace = !prefs.zmShowPlace }
-            choice(card, "Display mode", listOf("Simple list", "By time of day"), { if (prefs.zmGrouped) 1 else 0 }) { prefs.zmGrouped = it == 1 }
-            toggle(card, "Show seconds", { prefs.zmSeconds }) { prefs.zmSeconds = !prefs.zmSeconds }
-            toggle(card, "24-hour clock", { prefs.zm24h }) { prefs.zm24h = !prefs.zm24h }
+        section(rows, t(R.string.l_display)) { card ->
+            toggle(card, t(R.string.l_show_place_details), { prefs.zmShowPlace }) { prefs.zmShowPlace = !prefs.zmShowPlace }
+            choice(card, t(R.string.l_display_mode), listOf(t(R.string.l_simple_list), t(R.string.l_by_time_of_day)), { if (prefs.zmGrouped) 1 else 0 }) { prefs.zmGrouped = it == 1 }
+            toggle(card, t(R.string.l_show_seconds), { prefs.zmSeconds }) { prefs.zmSeconds = !prefs.zmSeconds }
+            toggle(card, t(R.string.l_24_hour_clock), { prefs.zm24h }) { prefs.zm24h = !prefs.zm24h }
         }
 
-        section(rows, "Times shown") { card ->
-            add(card, SettingRow(this, "Show all", SettingRow.Kind.ACTION, { "" }, onOk = { prefs.zmHidden = emptySet(); changed() }))
-            add(card, SettingRow(this, "Main ones only", SettingRow.Kind.ACTION, { "" }, onOk = {
+        section(rows, t(R.string.l_times_shown)) { card ->
+            add(card, SettingRow(this, t(R.string.l_show_all), SettingRow.Kind.ACTION, { "" }, onOk = { prefs.zmHidden = emptySet(); changed() }))
+            add(card, SettingRow(this, t(R.string.l_main_ones_only), SettingRow.Kind.ACTION, { "" }, onOk = {
                 prefs.zmHidden = Zmanim.ALL.filter { !it.main }.map { it.id }.toSet(); changed()
             }))
             for (d in Zmanim.ALL) {
                 toggle(card, Zmanim.name(prefs, d), { d.id !in prefs.zmHidden },
-                    note = if (d.group == 4) tr("Only on its day") else "") {
+                    note = if (d.group == 4) t(R.string.l_only_on_its_day) else "") {
                     val h = prefs.zmHidden
                     prefs.zmHidden = if (d.id in h) h - d.id else h + d.id
                 }
@@ -107,11 +104,11 @@ class ZmanimSettingsActivity : BaseActivity() {
         row.onFocus = { has ->
             if (has) {
                 focusIndex = rowList.indexOf(row).coerceAtLeast(0)
-                setSoftKeys("", getString(when (row.kind) {
+                setSoftKeys("", t(when (row.kind) {
                     SettingRow.Kind.TOGGLE -> R.string.sk_change
                     SettingRow.Kind.CHOICE -> R.string.sk_select
                     SettingRow.Kind.ACTION -> R.string.sk_open
-                }), getString(R.string.sk_back))
+                }), t(R.string.sk_back))
                 FocusNav.ensureVisible(scroll, row.view, dp(24f))
             }
         }
@@ -134,23 +131,23 @@ class ZmanimSettingsActivity : BaseActivity() {
     // ---- place ----
 
     private fun pickSource() {
-        KeyDialog(this).title("Place")
-            .choices(listOf("City list", "Type coordinates", "GPS"), prefs.zmSource) { i ->
+        KeyDialog(this).title(t(R.string.l_place))
+            .choices(listOf(t(R.string.l_city_list), t(R.string.l_type_coordinates), "GPS"), prefs.zmSource) { i ->
                 if (i != 2) stopGps()
                 when (i) { 0 -> pickRegion(); 1 -> typeLat(); else -> useGps() }
             }.show()
     }
 
     private fun pickRegion() {
-        val names = if (prefs.hebrewText >= 2) Zmanim.REGIONS_HE else Zmanim.REGIONS
+        val names = Zmanim.regions(prefs)
         val cur = Zmanim.CITIES.firstOrNull { it.second == prefs.zmPlace }?.first ?: 0
-        KeyDialog(this).title("City list").choices(names, cur) { r -> pickCity(r) }.show()
+        KeyDialog(this).title(t(R.string.l_city_list)).choices(names, cur) { r -> pickCity(r) }.show()
     }
 
     private fun pickCity(region: Int) {
         val list = Zmanim.CITIES.filter { it.first == region }.map { it.second }
         val cur = list.indexOf(prefs.zmPlace).coerceAtLeast(0)
-        KeyDialog(this).title(if (prefs.hebrewText >= 2) Zmanim.REGIONS_HE[region] else Zmanim.REGIONS[region])
+        KeyDialog(this).title(Zmanim.regions(prefs)[region])
             .choices(list.map { it.name }, cur) { i -> setPlace(list[i], 0) }.show()
     }
 
@@ -164,18 +161,18 @@ class ZmanimSettingsActivity : BaseActivity() {
     /** Typed coordinates: latitude, then longitude, then time zone. On the keypad * types the dot and # the minus. */
     private fun typeLat() {
         val cur = prefs.zmPlace
-        KeyDialog(this).title("Latitude").line("* = .   # = −", "")
+        KeyDialog(this).title(t(R.string.l_latitude)).line("* = .   # = −", "")
             .decimalInput("40.6334", if (prefs.zmSource == 1) cur.lat.toString() else "") { s ->
                 coordinateValue(s, 90.0)?.let(::typeLon)
-            }.validateInput { s -> if (coordinateValue(s, 90.0) == null) tr("Latitude: -90 to 90") else null }.show()
+            }.validateInput { s -> if (coordinateValue(s, 90.0) == null) t(R.string.l_latitude_90_to_90) else null }.show()
     }
 
     private fun typeLon(lat: Double) {
         val cur = prefs.zmPlace
-        KeyDialog(this).title("Longitude").line("* = .   # = −", tr("West is minus"))
+        KeyDialog(this).title(t(R.string.l_longitude)).line("* = .   # = −", t(R.string.l_west_is_minus))
             .decimalInput("-73.9968", if (prefs.zmSource == 1) cur.lon.toString() else "") { s ->
                 coordinateValue(s, 180.0)?.let { pickZone(lat, it) }
-            }.validateInput { s -> if (coordinateValue(s, 180.0) == null) tr("Longitude: -180 to 180") else null }.show()
+            }.validateInput { s -> if (coordinateValue(s, 180.0) == null) t(R.string.l_longitude_180_to_180) else null }.show()
     }
 
     private fun coordinateValue(input: String, limit: Double): Double? =
@@ -184,8 +181,8 @@ class ZmanimSettingsActivity : BaseActivity() {
     private fun pickZone(lat: Double, lon: Double) {
         val phone = ZoneId.systemDefault().id
         val zones = listOf(phone) + Zmanim.ZONES.filter { it != phone }
-        val labels = listOf("${tr("Phone")}: $phone") + zones.drop(1)
-        KeyDialog(this).title("Time zone").choices(labels, 0) { i ->
+        val labels = listOf("${t(R.string.l_phone)}: $phone") + zones.drop(1)
+        KeyDialog(this).title(t(R.string.l_time_zone)).choices(labels, 0) { i ->
             setPlace(Place("%.4f, %.4f".format(java.util.Locale.US, lat, lon), lat, lon, zones[i]), 1)
         }.show()
     }
@@ -216,7 +213,7 @@ class ZmanimSettingsActivity : BaseActivity() {
             else -> null
         }
         if (provider == null) {
-            toast(tr("Location is off. Turn it on, or choose a city."), long = true)
+            toast(t(R.string.l_location_is_off_turn_it_on_or_choose_a_city), long = true)
             return
         }
         val l = object : LocationListener {
@@ -230,14 +227,14 @@ class ZmanimSettingsActivity : BaseActivity() {
             override fun onProviderDisabled(p: String) {}
         }
         gpsListener = l
-        toast(tr("Finding your location… (up to 2 minutes, best outdoors)"), long = true)
+        toast(t(R.string.l_finding_your_location_up_to_2_minutes_best_outdoors), long = true)
         @Suppress("DEPRECATION")
         runCatching { lm.requestSingleUpdate(provider, l, Looper.getMainLooper()) }
-            .onFailure { stopGps(); toast(tr("GPS did not work. Choose a city or type coordinates."), long = true); return }
+            .onFailure { stopGps(); toast(t(R.string.l_gps_did_not_work_choose_a_city_or_type_coordinates), long = true); return }
         val timeout = Runnable {
             if (gpsListener === l) {
                 stopGps()
-                toast(tr("No GPS fix. Choose a city or type coordinates."), long = true)
+                toast(t(R.string.l_no_gps_fix_choose_a_city_or_type_coordinates), long = true)
             }
         }
         gpsTimeout = timeout
@@ -259,22 +256,22 @@ class ZmanimSettingsActivity : BaseActivity() {
         val lat = Math.round(loc.latitude * 10000) / 10000.0
         val lon = Math.round(loc.longitude * 10000) / 10000.0
         setPlace(Place("GPS %.4f, %.4f".format(java.util.Locale.US, lat, lon), lat, lon, ZoneId.systemDefault().id), 2)
-        toast("${tr("Place")}: ${prefs.zmPlace.name}")
+        toast("${t(R.string.l_place)}: ${prefs.zmPlace.name}")
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_LOC) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) useGps()
-            else toast(tr("No location permission. Choose a city or type coordinates."), long = true)
+            else toast(t(R.string.l_no_location_permission_choose_a_city_or_type_coordinates), long = true)
         }
     }
 
     private fun pickElevation() {
-        KeyDialog(this).title("Elevation").line(tr("Meters above sea level. 0 = none."), "")
+        KeyDialog(this).title(t(R.string.l_elevation)).line(t(R.string.l_meters_above_sea_level_0_none), "")
             .numberInput("0") { s ->
                 val m = s.toIntOrNull()
-                if (m == null || m > 9000) toast(tr("Type meters, 0 to 9000")) else { prefs.zmElevation = m.toDouble(); changed() }
+                if (m == null || m > 9000) toast(t(R.string.l_type_meters_0_to_9000)) else { prefs.zmElevation = m.toDouble(); changed() }
             }.show()
     }
 

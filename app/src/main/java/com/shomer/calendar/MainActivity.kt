@@ -94,7 +94,7 @@ class MainActivity : BaseActivity() {
         selectionRing = findViewById(R.id.selectionRing)
         installSwipe()
         findViewById<View>(R.id.header).layoutParams.height = dp(36f)
-        setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_add))
+        setSoftKeys(t(R.string.sk_menu), t(R.string.sk_open), t(R.string.sk_add))
         today = luach.today()
         selected = savedInstanceState?.takeIf { it.containsKey("sel") }?.getLong("sel")?.let(::boundedInitialDate)
             ?: if (BuildConfig.DEBUG) intent?.getLongExtra(EXTRA_TEST_DATE, Long.MIN_VALUE)?.let(::boundedInitialDate) ?: today else today
@@ -229,7 +229,7 @@ class MainActivity : BaseActivity() {
             !prefs.rtlGrid -> true
             else -> false
         }
-        HeaderFit.apply(title, right, h, gregorian, gregorianOnStart, dp(8f).toFloat())
+        HeaderFit.apply(title, right, h, gregorian, gregorianOnStart, dp(8f).toFloat(), luach::gregHeader)
         findViewById<TextView>(R.id.statusTitle).apply { text = luach.dayTitle(selected); applyBidi() }
         findViewById<TextView>(R.id.statusSub).apply { text = luach.daySubtitle(selected); applyBidi() }
     }
@@ -245,7 +245,7 @@ class MainActivity : BaseActivity() {
      *  [pulseToday] = the user jumped to Today: today's cell glows once after it is on screen. */
     private fun moveTo(date: LocalDate, glide: Boolean = false, pulseToday: Boolean = false, repeating: Boolean = false) {
         if (!pages.contains(date)) {
-            toast("End of calendar")
+            toast(t(R.string.l_end_of_calendar))
             return
         }
         val from = selected
@@ -424,7 +424,7 @@ class MainActivity : BaseActivity() {
                 prefs.bump()
                 applyUiDirection()
                 setupCalendar()
-                toast(if (prefs.hebrewMonths) "Hebrew months" else "Gregorian months")
+                toast(if (prefs.hebrewMonths) t(R.string.l_hebrew_months) else t(R.string.l_gregorian_months))
             }
             else -> if (repeat == 0) openDay(selected) // OK / Enter / 5
         }
@@ -441,28 +441,28 @@ class MainActivity : BaseActivity() {
     override fun onLeftSoft() {
         KeyDialog(this) // no title strip: the numbered list is self-explanatory
             .anchorBottomLeft() // like a normal options menu: bottom-left, right above the Menu key
-            .item("Today") { moveTo(today, pulseToday = true) }
-            .item("Go to date") { goToDate() }
-            .item("Add event") { onRightSoft() }
+            .item(t(R.string.l_today)) { moveTo(today, pulseToday = true) }
+            .item(t(R.string.l_go_to_date)) { goToDate() }
+            .item(t(R.string.l_add_event)) { onRightSoft() }
             .item(settingsLabel()) { startActivity(Intent(this, SettingsActivity::class.java)) }
-            .item("Help") { startActivity(Intent(this, HelpActivity::class.java)) } // About stays in Settings
+            .item(t(R.string.l_help)) { startActivity(Intent(this, HelpActivity::class.java)) } // About stays in Settings
             .show()
     }
 
     private fun goToDate() {
-        KeyDialog(this).title("Go to date")
+        KeyDialog(this).title(t(R.string.l_go_to_date))
             .numberInput("MMDDYYYY") { s -> parseTypedDate(s)?.let { moveTo(it) } }
             .validateInput { s ->
                 val date = parseTypedDate(s)
                 when {
-                    date == null -> "Not a date"
-                    !pages.contains(date) -> "End of calendar"
+                    date == null -> t(R.string.l_not_a_date)
+                    !pages.contains(date) -> t(R.string.l_end_of_calendar)
                     else -> null
                 }
             }
             .preview { s ->
                 val date = parseTypedDate(s)
-                if (s.isBlank()) "Type month, day, year (MMDDYYYY)"
+                if (s.isBlank()) t(R.string.l_type_month_day_year_mmddyyyy)
                 else if (date == null || !pages.contains(date)) "…"
                 else luach.mixed(luach.fullHebrewDate(date).substringBeforeLast(' '), luach.gregShort(date))
             }

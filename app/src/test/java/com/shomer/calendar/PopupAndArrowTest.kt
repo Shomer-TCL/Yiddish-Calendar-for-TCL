@@ -47,7 +47,7 @@ class PopupAndArrowTest {
     private fun arrows(t: String) = t.any { it in "<>‹›◀▶❯❮→←" }
 
     private fun checkNoArrows(level: Int) {
-        Prefs(ctx).hebrewText = level
+        Prefs(ctx).language = AppLanguage.entries[level]
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
         val root = a.window.decorView
         assertTrue("no arrow images", views(root).filterIsInstance<ImageView>().none { it.isShown })
@@ -60,7 +60,7 @@ class PopupAndArrowTest {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)  // keypad phone
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
         val root = a.window.decorView
-        val lang = views(root).first { it.isFocusable && it is ViewGroup && texts(it).contains(SettingsActivity.LANGUAGE_LABEL) }
+        val lang = views(root).first { it.isFocusable && it is ViewGroup && texts(it).contains(Prefs(ctx).text(R.string.l_language)) }
         lang.requestFocus(); press(a::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
         val d = ShadowDialog.getLatestDialog() as KeyDialog; assertTrue(d.isShowing); d.dismiss()
         lang.performClick(); idle()
@@ -115,7 +115,7 @@ class PopupAndArrowTest {
         d = ShadowDialog.getLatestDialog() as KeyDialog; checkTight(d, "$tag go to date"); d.dismiss()
         // settings language pick list
         val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        views(s.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(SettingsActivity.LANGUAGE_LABEL) }.performClick(); idle()
+        views(s.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Prefs(ctx).text(R.string.l_language)) }.performClick(); idle()
         d = ShadowDialog.getLatestDialog() as KeyDialog; checkTight(d, "$tag language"); d.dismiss()
         // new event pop-ups: Repeat (short), Days and Date (long -> capped, scrolls)
         val e = Robolectric.buildActivity(EditEventActivity::class.java).setup().get(); idle()

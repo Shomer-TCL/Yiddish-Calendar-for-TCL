@@ -69,13 +69,13 @@ class ZmanimProviderTest {
         val prefs = Prefs(ctx)
         prefs.zmPlace = Zmanim.CITIES.first { it.second.name == "Monsey, NY" }.second
         prefs.zmCandle = 40
-        prefs.zmNames = 1
+        prefs.language = AppLanguage.HEBREW
         prefs.zm24h = true
         val got = rows(query("date/$friday")).associateBy { it["key"] }
         val sunset = Zmanim.calendar(prefs, friday).seaLevelSunset!!
         val candles = got.getValue("candles")["time_millis"]!!.toLong()
         assertTrue(kotlin.math.abs(sunset.minusSeconds(40 * 60).toEpochMilli() - candles) < 1000)
-        assertEquals(Zmanim.ALL.first { it.id == "sunset" }.he, got.getValue("sunset")["label"])
+        assertEquals(Zmanim.name(prefs, Zmanim.ALL.first { it.id == "sunset" }), got.getValue("sunset")["label"])
         assertTrue(got.getValue("sunset")["time_text"]!!.matches(Regex("1\\d:\\d\\d")))
     }
 
@@ -98,14 +98,10 @@ class ZmanimProviderTest {
     @Test fun placeRowTellsWhichLanguageTheZmanNamesAreIn() {
         val prefs = Prefs(ctx)
         fun he() = rows(query("place")).single()["names_he"]
-        prefs.zmNames = 2; prefs.hebrewText = 2
-        assertEquals("English chosen for zmanim wins over a Hebrew calendar", "0", he())
-        prefs.zmNames = 1; prefs.hebrewText = 0
-        assertEquals("1", he())
-        prefs.zmNames = 0
-        assertEquals("follows the language", "0", he())
-        prefs.hebrewText = 1
-        assertEquals("1", he())
+        for (lang in AppLanguage.entries) {
+            prefs.language = lang
+            assertEquals(if (lang.rtl) "1" else "0", he())
+        }
     }
 
     @Test fun todayIsThePhonesDateAndNothingEnabledGivesNoRows() {

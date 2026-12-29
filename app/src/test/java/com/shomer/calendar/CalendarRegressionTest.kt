@@ -91,11 +91,11 @@ class CalendarRegressionTest {
     @Test fun defaultsAndPreferenceRoundTrip() {
         val (_, p) = prefs()
         assertTrue(p.rtlGrid); assertTrue(p.hebrewMonths); assertTrue(p.showParsha)
-        assertFalse(p.inIsrael); assertEquals(0, p.hebrewText)
+        assertFalse(p.inIsrael); assertEquals(AppLanguage.ENGLISH, p.language)
         assertEquals("Follows the phone until a look is chosen", Prefs.THEME_SYSTEM, p.theme)
         p.theme = 1; assertEquals(1, p.theme)
         p.theme = 0; assertEquals(0, p.theme)
-        p.hebrewText = 99; assertEquals(2, p.hebrewText)
+        p.language = AppLanguage.YIDDISH; assertEquals(AppLanguage.YIDDISH, p.language)
         p.rtlGrid = false; assertFalse(p.rtlGrid)
         p.saveCalendarId = -2; assertEquals(-2L, p.saveCalendarId)
         p.ownEventIds = setOf("12", "14"); assertEquals(setOf("12", "14"), p.ownEventIds)
@@ -114,24 +114,31 @@ class CalendarRegressionTest {
         assertEquals("A choice survives reopening preferences", Prefs.THEME_DARK, Prefs(context).theme)
     }
 
-    @Test fun screenshotShabbosIsHebrewInAllModes() {
+    @Test fun shabbosNamesFollowRealLanguages() {
         val (c, p) = prefs(); val l = Luach(c,p)
-        for (level in 0..2) {
-            p.hebrewText = level
-            assertEquals("שבת פרשת חיי שרה", l.dayTitle(LocalDate.of(2026,11,7)))
-            assertFalse(l.fullHebrewDate(LocalDate.of(2026,11,7)).any { it in '0'..'9' })
-            assertTrue(l.cellNumber(LocalDate.of(2026,11,7)).all { it in 'א'..'ת' })
+        val date = LocalDate.of(2026,11,7)
+        assertTrue(l.dayTitle(date).startsWith("Shabbos Parshas "))
+        assertTrue(l.fullHebrewDate(date).contains("5787"))
+        assertTrue(l.cellNumber(date).all(Char::isDigit))
+        assertEquals("Sat", l.weekdayLabels()[6])
+        for (lang in listOf(AppLanguage.HEBREW, AppLanguage.YIDDISH)) {
+            p.language = lang
+            assertEquals("שבת פרשת חיי שרה", l.dayTitle(date))
+            assertFalse(l.fullHebrewDate(date).any { it in '0'..'9' })
+            assertTrue(l.cellNumber(date).all { it in 'א'..'ת' })
             assertEquals("שבת", l.weekdayLabels()[6])
         }
-        p.hebrewText = 0
+        p.language = AppLanguage.ENGLISH
         assertEquals("Wednesday", l.weekdayName(LocalDate.of(2026,11,4)))
-        assertFalse(l.dayTitle(LocalDate.of(2026,10,12)).contains("Rosh Chodesh"))
+        p.language = AppLanguage.YIDDISH
+        assertEquals("מיטוואך", l.weekdayName(LocalDate.of(2026,11,4)))
     }
 
     @Test fun israelFlagAndParshaSwitchReachCalendar() {
         val (c,p) = prefs(); val l = Luach(c,p)
         p.inIsrael = true; assertTrue(l.jc(LocalDate.of(2027,6,12)).inIsrael)
         p.inIsrael = false; assertFalse(l.jc(LocalDate.of(2027,6,12)).inIsrael)
+        p.language = AppLanguage.HEBREW
         p.showParsha = false; assertFalse(l.dayTitle(LocalDate.of(2026,11,7)).contains("חיי שרה"))
         p.showParsha = true; assertTrue(l.dayTitle(LocalDate.of(2026,11,7)).contains("חיי שרה"))
     }

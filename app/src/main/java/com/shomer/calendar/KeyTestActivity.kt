@@ -21,11 +21,11 @@ class KeyTestActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_day)
-        setHeader("Key test")
+        setHeader(t(R.string.l_key_test))
         setSoftKeys("", "", "")
         val content = findViewById<LinearLayout>(R.id.content)
         content.addView(AppCompatTextView(this).apply {
-            text = tr("Press any key to see its code. Back, or the same key 3 times, leaves.")
+            text = t(R.string.l_press_any_key_to_see_its_code_back_or_the_same_key_3_times_leaves)
             textSize = 12f; setTextColor(palette.sub); setPadding(dp(12f), dp(6f), dp(12f), dp(6f)); applyBidi()
         })
         log = AppCompatTextView(this).apply {

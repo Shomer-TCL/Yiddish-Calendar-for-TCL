@@ -5,22 +5,33 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 
 /** All user settings in one place. Defaults suit a Yiddish-speaking user in the US. */
-class Prefs(context: Context) {
+class Prefs(private val context: Context) {
     private val sp: SharedPreferences = context.getSharedPreferences("yc_prefs", Context.MODE_PRIVATE)
 
     var inIsrael: Boolean
         get() = sp.getBoolean("in_israel", false)
         set(v) = sp.edit().putBoolean("in_israel", v).apply()
 
-    /**
-     * How much text is in Hebrew letters.
-     * 0 = Less (default): only the Hebrew date (כ״ א חשון, cell numbers) and Shabbos/parsha names.
-     * 1 = More: also Yom Tov / Rosh Chodesh names. (Month names + years are Hebrew in every level.)
-     * 2 = Everything: also weekdays, menus, settings, soft-key labels.
-     */
-    var hebrewText: Int
-        get() = sp.getInt("hebrew_text", 0)
-        set(v) = sp.edit().putInt("hebrew_text", v.coerceIn(0, 2)).apply()
+    var language: AppLanguage
+        get() = AppLanguage.entries.firstOrNull { it.tag == sp.getString("app_language", null) }
+            ?: if (sp.getInt("hebrew_text", 0) == 2) AppLanguage.YIDDISH else AppLanguage.ENGLISH
+        set(v) = sp.edit().putString("app_language", v.tag).apply()
+
+    private var localized: Pair<AppLanguage, Context>? = null
+    fun text(id: Int, vararg args: Any): String {
+        val lang = language
+        val ctx = localized?.takeIf { it.first == lang }?.second ?: Ui.localized(context, lang).also {
+            localized = lang to it
+        }
+        return if (args.isEmpty()) ctx.resources.getString(id) else ctx.resources.getString(id, *args)
+    }
+
+    var showDaf: Boolean
+        get() = sp.getBoolean("show_daf", true)
+        set(v) = sp.edit().putBoolean("show_daf", v).apply()
+    var showAmud: Boolean
+        get() = sp.getBoolean("show_amud", true)
+        set(v) = sp.edit().putBoolean("show_amud", v).apply()
 
     var showParsha: Boolean
         get() = sp.getBoolean("show_parsha", true)
@@ -32,13 +43,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("hebrew_months", v).apply()
 
     /**
-     * Switch Hebrew (Yiddish) / Gregorian months the way the user does, with # or the Settings row.
-     * Right-to-left follows this choice. After this, the Right-to-left setting can still be
-     * changed by itself (a manual override) until Hebrew months is switched again.
+     * Switch calendar system without changing language or direction.
      */
     fun applyHebrewMonths(on: Boolean) {
         hebrewMonths = on
-        rtlGrid = on
     }
 
     /** Hebrew date (and "today") changes at nightfall instead of midnight (internal tzeis; see Luach.today). */
@@ -51,7 +59,7 @@ class Prefs(context: Context) {
             ?: NightfallLocation.ZMANIM_PLACE
         set(v) = sp.edit().putString("nightfall_location", v.name).apply()
 
-    /** UI and month-grid direction: true (default) = right-to-left (Sunday on the right, titles on the right); false = left-to-right. */
+    /** Month-grid direction: true (default) = right-to-left (Sunday on the right, titles on the right); false = left-to-right. */
     var rtlGrid: Boolean
         get() = sp.getBoolean("rtl_grid", true)
         set(v) = sp.edit().putBoolean("rtl_grid", v).apply()
@@ -131,11 +139,6 @@ class Prefs(context: Context) {
     var zmHavdalah: Int
         get() = sp.getInt("zm_havdalah", 0)
         set(v) = sp.edit().putInt("zm_havdalah", v).apply()
-
-    /** Zman names: 0 = follow the language, 1 = Hebrew letters, 2 = English. */
-    var zmNames: Int
-        get() = sp.getInt("zm_names", 0)
-        set(v) = sp.edit().putInt("zm_names", v).apply()
 
     var zmShowPlace: Boolean
         get() = sp.getBoolean("zm_show_place", true)

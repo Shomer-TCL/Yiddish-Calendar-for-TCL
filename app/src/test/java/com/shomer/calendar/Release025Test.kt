@@ -55,7 +55,7 @@ class Release025Test {
     private fun mainCtl() = Robolectric.buildActivity(MainActivity::class.java,
         Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 1, 21).toEpochDay())).setup()
     private fun monthsRow(a: SettingsActivity) =
-        views(a.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Hebrew months")) } as ViewGroup
+        views(a.window.decorView).first { it.isFocusable && it is ViewGroup && texts(it).contains(Prefs(ctx).text(R.string.l_hebrew_months)) } as ViewGroup
 
     @Test fun reopenedInputDialogDoesNotSubmitOnReleaseFromPreviousShowing() {
         val activity = mainCtl().get()
@@ -188,7 +188,7 @@ class Release025Test {
     }
 
     @Test fun yiddishLabelInYiddishMode() {
-        Prefs(ctx).hebrewText = 2
+        Prefs(ctx).language = AppLanguage.YIDDISH
         val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
         val t = texts(s.window.decorView)
         assertTrue(t.toString(), t.contains("אידישע חדשים") && t.contains("אויס: ענגלישע חדשים"))

@@ -31,9 +31,9 @@ data class Ev(
 
 enum class SaveResult { PHONE, PHONE_WITHOUT_REMINDER, LOCAL }
 
-enum class Repeat(val label: String, val rrule: String?) {
-    NEVER("Never", null), DAILY("Every day", "FREQ=DAILY"), WEEKLY("Every week", "FREQ=WEEKLY"),
-    MONTHLY("Every month", "FREQ=MONTHLY"), YEARLY("Every year", "FREQ=YEARLY")
+enum class Repeat(val labelRes: Int, val rrule: String?) {
+    NEVER(R.string.l_never, null), DAILY(R.string.l_every_day, "FREQ=DAILY"), WEEKLY(R.string.l_every_week, "FREQ=WEEKLY"),
+    MONTHLY(R.string.l_every_month, "FREQ=MONTHLY"), YEARLY(R.string.l_every_year, "FREQ=YEARLY")
 }
 
 /**
@@ -66,7 +66,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
                 CalendarContract.Calendars.CONTENT_URI, proj, sel,
                 arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()), null,
             )?.use { c ->
-                while (c.moveToNext()) out += Cal(c.getLong(0), c.getString(1) ?: "Calendar", c.getString(2) ?: "")
+                while (c.moveToNext()) out += Cal(c.getLong(0), c.getString(1) ?: prefs.text(R.string.app_name), c.getString(2) ?: "")
             }
         }
         return out.sortedByDescending { it.account.contains("@") } // prefer a Google account calendar
@@ -80,7 +80,7 @@ class EventRepository(private val context: Context, private val prefs: Prefs) {
     }
 
     fun targetLabel(): String = targetCalendar()?.let { if (it.account.isNotEmpty()) "${it.name} (${it.account})" else it.name }
-        ?: "This phone only"
+        ?: prefs.text(R.string.l_this_phone_only)
 
     // ---------- Reading ----------
 

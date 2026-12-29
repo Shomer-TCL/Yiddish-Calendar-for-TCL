@@ -34,8 +34,8 @@ class KeyDialog(private val act: BaseActivity) :
 
     private var decimal = false
 
-    fun title(t: String) = apply { title = act.tr(t) }
-    fun item(label: String, action: () -> Unit) = apply { items += act.tr(label) to action }
+    fun title(t: String) = apply { title = t }
+    fun item(label: String, action: () -> Unit) = apply { items += label to action }
     private var anchorLeft = false
     /** Options menu: open in the bottom-LEFT corner right above the Menu (left soft) key, sized to its items. */
     fun anchorBottomLeft() = apply { anchorLeft = true }
@@ -44,15 +44,15 @@ class KeyDialog(private val act: BaseActivity) :
     private var itemNotes: List<String> = emptyList()
     /** Pick list: one item per option; OK (or its number) selects and closes; Back cancels. */
     fun choices(options: List<String>, current: Int, notes: List<String> = emptyList(), pick: (Int) -> Unit) = apply {
-        checked = current; itemNotes = notes.map { act.tr(it) }
-        options.forEachIndexed { i, o -> items += act.tr(o) to { pick(i) } }
+        checked = current; itemNotes = notes
+        options.forEachIndexed { i, o -> items += o to { pick(i) } }
     }
-    fun line(label: String, value: String = "") = apply { lines += act.tr(label) to value }
+    fun line(label: String, value: String = "") = apply { lines += label to value }
     private val paras = mutableListOf<String>()
     /** A wrapped paragraph with tight line spacing (About, help text). */
-    fun para(text: String) = apply { paras += act.tr(text) }
-    fun left(label: String, action: () -> Unit) = apply { leftLabel = act.tr(label); leftAction = action }
-    fun center(label: String, action: () -> Unit) = apply { centerLabel = act.tr(label); centerAction = action }
+    fun para(text: String) = apply { paras += text }
+    fun left(label: String, action: () -> Unit) = apply { leftLabel = label; leftAction = action }
+    fun center(label: String, action: () -> Unit) = apply { centerLabel = label; centerAction = action }
     fun numberInput(hint: String, done: (String) -> Unit) = apply { inputHint = hint; onInput = done }
     fun validateInput(error: (String) -> String?) = apply { inputError = error }
     /** Signed decimal entry for coordinates: * types ".", # toggles the minus sign. */
@@ -69,7 +69,7 @@ class KeyDialog(private val act: BaseActivity) :
         setContentView(R.layout.key_dialog)
         window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        window?.decorView?.applyUiDir(act.prefs.rtlGrid)
+        window?.decorView?.applyUiDir(act.prefs.language.rtl)
         findViewById<View>(R.id.softBar)?.let { bar ->
             bar.layoutDirection = View.LAYOUT_DIRECTION_LTR
             window?.decorView?.let { guardDuplicateTclMenuBar(it, bar) }
@@ -191,15 +191,15 @@ class KeyDialog(private val act: BaseActivity) :
             }
         }
 
-        val right = act.tr(act.getString(R.string.sk_back))
+        val right = act.t(R.string.sk_back)
         val center = when {
             centerLabel.isNotEmpty() -> centerLabel
-            items.isNotEmpty() -> act.tr(act.getString(R.string.sk_select))
-            onInput != null -> act.tr(act.getString(R.string.sk_go))
+            items.isNotEmpty() -> act.t(R.string.sk_select)
+            onInput != null -> act.t(R.string.sk_go)
             else -> ""
         }
         // The left soft key always does something here (its action, or close), so it always has a label.
-        val left = leftLabel.ifEmpty { act.tr(act.getString(R.string.sk_close)) }
+        val left = leftLabel.ifEmpty { act.t(R.string.sk_close) }
         window?.decorView?.tintFocusedText(p)
         BaseActivity.bindBar(findViewById(R.id.softBar), left, center, right)
         // Touch: tapping a bar label = pressing its key (same code path as the keys).

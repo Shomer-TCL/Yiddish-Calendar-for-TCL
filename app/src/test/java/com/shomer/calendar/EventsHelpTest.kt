@@ -153,7 +153,7 @@ class EventsHelpTest {
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         idle()
         val row = views(a.findViewById<View>(R.id.rows)).first {
-            it.isFocusable && it.isClickable && SettingsActivity.LANGUAGE_LABEL in texts(it)
+            it.isFocusable && it.isClickable && Prefs(ctx).text(R.string.l_language) in texts(it)
         }
         assertTrue(row.requestFocus())
         assertTrue(row.isFocused)
@@ -509,10 +509,10 @@ class EventsHelpTest {
         assertFalse("English only in English mode", t.any { it == "טוישן חודש" })
     }
 
-    @Test fun helpInYiddishModeHasYiddishAndEnglish() {
-        Prefs(ctx).hebrewText = 2
+    @Test fun helpInYiddishModeHasOnlyYiddish() {
+        Prefs(ctx).language = AppLanguage.YIDDISH
         val t = texts(Robolectric.buildActivity(HelpActivity::class.java).setup().get().window.decorView)
-        assertTrue(t.contains("טוישן חודש")); assertTrue(t.contains("Change month")); assertTrue(t.contains("הילף · Help"))
+        assertTrue(t.contains("טויש חודש")); assertFalse(t.contains("Change month")); assertTrue(t.contains("הילף"))
         val m = main(); press(m::dispatchKeyEvent, KeyEvent.KEYCODE_SOFT_LEFT)
         assertTrue(texts(dialog().window!!.decorView).contains("הילף"))
     }

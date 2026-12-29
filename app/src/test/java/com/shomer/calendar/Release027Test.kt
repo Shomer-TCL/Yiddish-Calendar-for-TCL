@@ -54,7 +54,7 @@ class Release027Test {
     }
     private fun main(date: LocalDate = LocalDate.of(2027, 1, 21), hebrew: Boolean? = null): MainActivity {
         if (hebrew != null) {
-            Prefs(ctx).applyHebrewMonths(hebrew)
+            Prefs(ctx).apply { applyHebrewMonths(hebrew); rtlGrid = hebrew }
         }
         return Robolectric.buildActivity(
             MainActivity::class.java,
@@ -218,6 +218,7 @@ class Release027Test {
     }
 
     @Test fun hebrewTitleOnTheRightStillShowsAndFits() {
+        Prefs(ctx).language = AppLanguage.HEBREW
         val a = main(LocalDate.of(2027, 1, 21), hebrew = true)
         // Default RTL Hebrew months: start/title is the Hebrew month, end is the Gregorian range.
         val t = header(a)

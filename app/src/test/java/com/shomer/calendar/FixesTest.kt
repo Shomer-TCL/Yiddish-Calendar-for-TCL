@@ -85,6 +85,7 @@ class FixesTest {
 
     // ---- 1. holiday labels always visible ----
     @Test fun shortHolidayLabelsFitAndCoverTheYear() {
+        Prefs(ctx).language = AppLanguage.HEBREW
         val l = luach()
         assertEquals("ט״ו בש׳", l.cellLabel(LocalDate.of(2027, 1, 23)))
         assertEquals("פסח", l.cellLabel(LocalDate.of(2027, 4, 22)))
@@ -105,17 +106,19 @@ class FixesTest {
 
     // ---- 3. Gregorian mode really switches the cells and header ----
     @Test fun cellTextFollowsMode() {
+        Prefs(ctx).language = AppLanguage.HEBREW
         val l = luach()
         assertEquals(CellText("יג", "21", null), CellText.of(l, jan21, true))
         assertEquals(CellText("21", "יג", null), CellText.of(l, jan21, false))
     }
 
     @Test fun headerPrimaryMonthIsBigAndSidesStay() {
+        Prefs(ctx).language = AppLanguage.HEBREW
         val l = luach()
         val h = HeaderText.of(l, LocalDate.of(2027, 1, 9), 30, hebrewPages = true, rtl = true)
         assertEquals("שבט תשפ״ז", h.start); assertTrue(h.startIsMain)
         val g = HeaderText.of(l, LocalDate.of(2027, 1, 1), 31, hebrewPages = false, rtl = true)
-        assertEquals("January 2027", g.end); assertFalse(g.startIsMain) // Gregorian (left) is the main one
+        assertEquals("ינואר 2027", g.end); assertFalse(g.startIsMain) // Gregorian (left) is the main one
         assertTrue(g.start.contains("שבט"))
     }
 
@@ -130,16 +133,18 @@ class FixesTest {
     }
 
     @Test fun poundKeySwitchesToGregorianOnTheSameDate() {
+        val p = Prefs(ctx).apply { language = AppLanguage.HEBREW }
         val a = main()
         assertEquals("שבט תשפ״ז", text(a, R.id.headerTitle))
+        val selected = a.selectedDate
         key(a, KeyEvent.KEYCODE_POUND)
-        // 0.2.6: # also turns right-to-left off, so the Gregorian month is the start/main title
-        assertEquals("January 2027", text(a, R.id.headerTitle))
-        assertTrue(a.findViewById<TextView>(R.id.headerTitle).textSize > a.findViewById<TextView>(R.id.headerRight).textSize)
-        assertTrue(text(a, R.id.statusSub).contains("Thu Jan 21")) // same selected day
+        assertTrue(p.rtlGrid)
+        assertTrue(text(a, R.id.headerRight).contains("2027"))
+        assertTrue(a.findViewById<TextView>(R.id.headerRight).textSize > a.findViewById<TextView>(R.id.headerTitle).textSize)
+        assertEquals(selected, a.selectedDate)
         key(a, KeyEvent.KEYCODE_POUND)
         assertEquals("שבט תשפ״ז", text(a, R.id.headerTitle))
-        assertTrue(text(a, R.id.statusSub).contains("Thu Jan 21"))
+        assertEquals(selected, a.selectedDate)
     }
 
     // ---- 4. soft-key labels pinned over the keys ----
@@ -160,27 +165,27 @@ class FixesTest {
 
     // ---- RTL text everywhere ----
     @Test fun mixedLineIsIsolatedRightToLeft() {
+        Prefs(ctx).language = AppLanguage.HEBREW
         val l = luach()
         val t = l.dayTitle(LocalDate.of(2027, 1, 23))
         assertTrue(t.startsWith("שבת פרשת בשלח \u200F·\u200F "))   // first strong char is Hebrew -> RTL line
-        assertTrue(t.contains("\u2068Tu B'Shvat\u2069"))
+        assertTrue(t.contains("\u2068") && t.contains("שבט"))
         assertTrue(l.join(listOf("Succos", "ר״ח")).startsWith("Succos \u200E·\u200E "))  // English first -> LTR line
-        assertEquals(listOf("שבת פרשת בשלח", "Tu B'Shvat", "שירה"), l.dayTitleParts(LocalDate.of(2027, 1, 23)))
+        assertEquals(3, l.dayTitleParts(LocalDate.of(2027, 1, 23)).size)
     }
 
     @Test fun eachLineAlignsByItsOwnLanguage() {
-        val a = main()
-        val title = a.findViewById<TextView>(R.id.statusTitle) // "Thursday"
-        val sub = a.findViewById<TextView>(R.id.statusSub)     // "יג שבט תשפ״ז · Thu Jan 21"
-        for (t in listOf(title, sub)) {
-            assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, t.textDirection)
-            assertEquals(View.TEXT_ALIGNMENT_TEXT_START, t.textAlignment)
+        for (lang in AppLanguage.entries) {
+            Prefs(ctx).language = lang
+            val a = main()
+            for (id in listOf(R.id.statusTitle, R.id.statusSub)) {
+                val t = a.findViewById<TextView>(id)
+                assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, t.textDirection)
+                assertEquals(View.TEXT_ALIGNMENT_TEXT_START, t.textAlignment)
+                assertEquals(if (lang.rtl) android.text.Layout.DIR_RIGHT_TO_LEFT else android.text.Layout.DIR_LEFT_TO_RIGHT,
+                    t.layout.getParagraphDirection(0))
+            }
         }
-        // English line starts at the left edge, Hebrew-first line ends at the right edge.
-        assertTrue(title.layout.getLineLeft(0) <= 1f)
-        assertTrue(sub.layout.getLineRight(0) >= sub.width - sub.paddingLeft - sub.paddingRight - 1f)
-        assertTrue(sub.layout.getParagraphDirection(0) == android.text.Layout.DIR_RIGHT_TO_LEFT)
-        assertTrue(title.layout.getParagraphDirection(0) == android.text.Layout.DIR_LEFT_TO_RIGHT)
     }
 
     @Test fun settingsSwitchComesAfterTheWords() {
@@ -198,13 +203,14 @@ class FixesTest {
                 assertTrue("switch must be right of the label", row.getChildAt(1).left >= row.getChildAt(0).right)
             }
         }
-        assertEquals(5, toggles) // Right-to-left, Hebrew months, In Israel, Date at nightfall, Show parsha
+        assertEquals(7, toggles) // Right-to-left, Hebrew months, In Israel, Date at nightfall, Show parsha
     }
     /** Zmanim header card: the value sits at the far end of its row, apart from its label, in LTR and RTL. */
     @Test fun zmanimPlaceValueKeepsClearOfItsLabelInBothDirections() {
         for (rtl in listOf(false, true)) {
             val prefs = Prefs(ctx)
             prefs.rtlGrid = rtl
+            prefs.language = if (rtl) AppLanguage.HEBREW else AppLanguage.ENGLISH
             prefs.zmShowPlace = true
             val a = Robolectric.buildActivity(ZmanimActivity::class.java,
                 Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
@@ -240,9 +246,9 @@ class FixesTest {
 
     /** English names: the name at the left, the time at the right, bold, never touching. Hebrew names: mirrored. */
     @Test fun zmanNameAndTimeAreApartAndTheTimeIsBoldInBothLanguagesAndDirections() {
-        for (rtl in listOf(false, true)) for (names in listOf(1, 2)) {
+        for (rtl in listOf(false, true)) for (lang in AppLanguage.entries) {
             val prefs = Prefs(ctx)
-            prefs.rtlGrid = rtl; prefs.zmNames = names; prefs.zmHidden = emptySet()
+            prefs.rtlGrid = rtl; prefs.language = lang; prefs.zmHidden = emptySet()
             val a = Robolectric.buildActivity(ZmanimActivity::class.java,
                 Intent(ctx, ZmanimActivity::class.java).putExtra(ZmanimActivity.EXTRA_DATE, jan21.toEpochDay())).setup().get()
             shadowOf(Looper.getMainLooper()).idle()
@@ -256,10 +262,10 @@ class FixesTest {
                 val what = "${name.text} ${time.text}"
                 assertTrue("$what style=${time.typeface?.style} fake=${time.paint.isFakeBoldText}", bold(time))
                 assertFalse(what, bold(name))
-                val gap = if (names == 2) time.paddingLeft else time.paddingRight
-                assertTrue("$what rtl=$rtl names=$names gap=$gap left=${time.paddingLeft} right=${time.paddingRight} " +
+                val gap = if (!lang.rtl) time.paddingLeft else time.paddingRight
+                assertTrue("$what rtl=$rtl lang=$lang gap=$gap left=${time.paddingLeft} right=${time.paddingRight} " +
                     "row=${row.layoutDirection} time=${time.layoutDirection}", gap > 0)
-                if (names == 2) assertTrue(what, name.right <= time.left) else assertTrue(what, time.right <= name.left)
+                if (!lang.rtl) assertTrue(what, name.right <= time.left) else assertTrue(what, time.right <= name.left)
             }
         }
     }

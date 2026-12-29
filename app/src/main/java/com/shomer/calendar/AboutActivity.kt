@@ -19,9 +19,9 @@ class AboutActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_day)
-        setHeader("About")
+        setHeader(t(R.string.l_about))
         // The key-test screen is a developer tool: debug builds only.
-        setSoftKeys(if (BuildConfig.DEBUG) "Keys" else "", "", getString(R.string.sk_back))
+        setSoftKeys(if (BuildConfig.DEBUG) t(R.string.l_keys) else "", "", t(R.string.sk_back))
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = true
         val content = findViewById<LinearLayout>(R.id.content)
@@ -31,7 +31,7 @@ class AboutActivity : BaseActivity() {
         val card = sectionCard(this).also { it.setPadding(dp(12f), dp(10f), dp(12f), dp(12f)) }
         content.addView(card)
         card.addView(AppCompatTextView(this).apply {
-            text = getString(R.string.app_name) + if (version.isEmpty()) "" else "  $version"
+            text = t(R.string.app_name) + if (version.isEmpty()) "" else "  $version"
             textSize = 16f
             setTextColor(p.text)
             setTypeface(typeface, Typeface.BOLD)
@@ -39,28 +39,28 @@ class AboutActivity : BaseActivity() {
             applyBidi()
         })
         fun para(t: String, color: Int = p.text, size: Float = 13f) = card.addView(AppCompatTextView(this).apply {
-            text = tr(t); textSize = size; setTextColor(color)
+            text = t; textSize = size; setTextColor(color)
             includeFontPadding = false
             setLineSpacing(dp(2f).toFloat(), 1f)
             setPadding(0, dp(4f), 0, dp(4f))
             applyBidi()
         })
-        para("Offline, no ads, no internet.")
-        para("Keys", p.sub, 11f)
+        para(t(R.string.l_offline_no_ads_no_internet))
+        para(t(R.string.l_keys), p.sub, 11f)
         // One key per line: what it does on the reading side, the key itself on the far side.
         for ((action, key) in listOf(
-            "Next / previous month" to "4  6",
-            "Next / previous year" to "1  3",
-            "Today" to "0",
-            "Go to date" to "*",
-            "Hebrew / Gregorian" to "#",
+            t(R.string.l_next_previous_month) to "4  6",
+            t(R.string.l_next_previous_year) to "1  3",
+            t(R.string.l_today) to "0",
+            t(R.string.l_go_to_date) to "*",
+            t(R.string.l_hebrew_gregorian) to "#",
         )) {
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutDirection = if (prefs.rtlGrid) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR
+                layoutDirection = if (prefs.language.rtl) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR
                 setPadding(0, dp(2f), 0, dp(2f))
                 addView(AppCompatTextView(this@AboutActivity).apply {
-                    text = tr(action); textSize = 13f; setTextColor(p.text); maxLines = 1; applyBidi()
+                    text = action; textSize = 13f; setTextColor(p.text); maxLines = 1; applyBidi()
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
                 addView(AppCompatTextView(this@AboutActivity).apply {
@@ -71,12 +71,13 @@ class AboutActivity : BaseActivity() {
                 })
             })
         }
-        para("Language · שפראך", p.sub, 11f)
-        para("Settings, top row.")
-        para("Credits", p.sub, 11f)
+        para(t(R.string.l_language), p.sub, 11f)
+        para(t(R.string.l_settings_top_row))
+        para(t(R.string.l_credits), p.sub, 11f)
         para("KosherJava (LGPL)")
         para("Calendar by kizitonwose (MIT)")
         para("Noto Sans Hebrew (OFL)")
+        para("Hebcal.com (CC BY 4.0)")
         scroll.requestFocus()
     }
 

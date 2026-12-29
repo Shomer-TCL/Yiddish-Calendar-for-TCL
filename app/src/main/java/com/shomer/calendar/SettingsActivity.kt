@@ -29,52 +29,53 @@ class SettingsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_list)
         setHeader(settingsLabel())
-        setSoftKeys("", getString(R.string.sk_select), getString(R.string.sk_back))
+        setSoftKeys("", t(R.string.sk_select), t(R.string.sk_back))
         findViewById<TextView>(R.id.hint).visibility = View.GONE
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
         val rows = findViewById<LinearLayout>(R.id.rows)
         rows.setPadding(0, dp(2f), 0, dp(10f))
 
-        section(rows, "Display", first = true) { card ->
-            // Language escape: this row is always the first row and its label/values are ALWAYS in both
-            // English and Yiddish, so someone who switched to Yiddish by mistake can find the way back.
-            choice(card, LANGUAGE_LABEL, LANGUAGE_LEVELS, { prefs.hebrewText }, HEBREW_LEVEL_NOTES) { prefs.hebrewText = it; relabel() }
-            choice(card, "Theme", THEMES, { prefs.theme }) { prefs.theme = it; relabel() }
-            toggle(card, "Right-to-left", { prefs.rtlGrid }) { prefs.rtlGrid = !prefs.rtlGrid; relabel() }
+        section(rows, t(R.string.l_display), first = true) { card ->
+            // Language is always first: self-names in the picker and 0 resets to English.
+            choice(card, t(R.string.l_language), AppLanguage.entries.map { it.display }, { prefs.language.ordinal }) { prefs.language = AppLanguage.entries[it]; relabel() }
+            choice(card, t(R.string.l_theme), listOf(t(R.string.l_follow_system), t(R.string.l_shomer_light), t(R.string.l_shomer_dark)), { prefs.theme }) { prefs.theme = it; relabel() }
+            toggle(card, t(R.string.l_right_to_left), { prefs.rtlGrid }) { prefs.rtlGrid = !prefs.rtlGrid; relabel() }
         }
 
-        section(rows, "Calendar") { card ->
+        section(rows, t(R.string.app_name)) { card ->
             // Same as the # key on the month screen (touch-only phones have no # key). ON = Hebrew (Yiddish) months.
-            // Relabel: flipping months also flips right-to-left, so the whole screen has to rebuild.
-            toggle(card, "Hebrew months", { prefs.hebrewMonths }, note = "Off: Gregorian months") {
+            // Rebuild after the calendar system changes; grid direction stays independent.
+            toggle(card, t(R.string.l_hebrew_months), { prefs.hebrewMonths }, note = t(R.string.l_off_gregorian_months)) {
                 prefs.applyHebrewMonths(!prefs.hebrewMonths)
                 relabel()
             }
-            toggle(card, "In Israel", { prefs.inIsrael }) { prefs.inIsrael = !prefs.inIsrael }
-            toggle(card, "Date at nightfall", { prefs.nightfall }) { prefs.nightfall = !prefs.nightfall }
-            add(card, SettingRow(this, "Nightfall place", SettingRow.Kind.CHOICE, { luach.nightfallPlace().name }, onOk = {
-                KeyDialog(this).title("Nightfall place").choices(
-                    listOf("Use zmanim place", "Brooklyn", "Jerusalem"),
+            toggle(card, t(R.string.l_in_israel), { prefs.inIsrael }) { prefs.inIsrael = !prefs.inIsrael }
+            toggle(card, t(R.string.l_date_at_nightfall), { prefs.nightfall }) { prefs.nightfall = !prefs.nightfall }
+            add(card, SettingRow(this, t(R.string.l_nightfall_place), SettingRow.Kind.CHOICE, { luach.nightfallPlace().name }, onOk = {
+                KeyDialog(this).title(t(R.string.l_nightfall_place)).choices(
+                    listOf(t(R.string.l_use_zmanim_place), t(R.string.l_brooklyn), t(R.string.l_jerusalem)),
                     prefs.nightfallLocation.ordinal,
-                    listOf("Uses the last saved place", "Fixed place", "Fixed place"),
+                    listOf(t(R.string.l_uses_the_last_saved_place), t(R.string.l_fixed_place), t(R.string.l_fixed_place)),
                 ) { index ->
                     prefs.nightfallLocation = NightfallLocation.entries[index]
                     changed()
                 }.show()
             }))
-            toggle(card, "Show parsha", { prefs.showParsha }) { prefs.showParsha = !prefs.showParsha }
+            toggle(card, t(R.string.l_show_parsha), { prefs.showParsha }) { prefs.showParsha = !prefs.showParsha }
+            toggle(card, t(R.string.l_show_daf_yomi), { prefs.showDaf }) { prefs.showDaf = !prefs.showDaf }
+            toggle(card, t(R.string.l_show_amud_yomi), { prefs.showAmud }) { prefs.showAmud = !prefs.showAmud }
         }
 
-        section(rows, "Zmanim") { card ->
-            add(card, SettingRow(this, "Zmanim", SettingRow.Kind.CHOICE, { prefs.zmPlace.name }, onOk = {
+        section(rows, t(R.string.l_zmanim)) { card ->
+            add(card, SettingRow(this, t(R.string.l_zmanim), SettingRow.Kind.CHOICE, { prefs.zmPlace.name }, onOk = {
                 startActivity(android.content.Intent(this, ZmanimSettingsActivity::class.java))
             }))
         }
 
-        section(rows, "Other") { card ->
-            add(card, SettingRow(this, "Save events to", SettingRow.Kind.CHOICE, { events.targetLabel() }, onOk = { pickTarget() }))
-            add(card, SettingRow(this, "About", SettingRow.Kind.ACTION, { "" }, onOk = { about() }))
+        section(rows, t(R.string.l_other)) { card ->
+            add(card, SettingRow(this, t(R.string.l_save_events_to), SettingRow.Kind.CHOICE, { events.targetLabel() }, onOk = { pickTarget() }))
+            add(card, SettingRow(this, t(R.string.l_about), SettingRow.Kind.ACTION, { "" }, onOk = { about() }))
         }
 
         focusIndex = savedInstanceState?.getInt(KEY_FOCUS, 0)?.coerceIn(0, rowList.lastIndex) ?: 0
@@ -102,11 +103,11 @@ class SettingsActivity : BaseActivity() {
         row.onFocus = { has ->
             if (has) {
                 focusIndex = rowList.indexOf(row).coerceAtLeast(0)
-                setSoftKeys("", getString(when (row.kind) {
+                setSoftKeys("", t(when (row.kind) {
                     SettingRow.Kind.TOGGLE -> R.string.sk_change
                     SettingRow.Kind.CHOICE -> R.string.sk_select
                     SettingRow.Kind.ACTION -> R.string.sk_open
-                }), getString(R.string.sk_back))
+                }), t(R.string.sk_back))
                 FocusNav.ensureVisible(scroll, row.view, dp(24f))
             }
         }
@@ -135,10 +136,10 @@ class SettingsActivity : BaseActivity() {
     /** Pick list of writable phone calendars, plus Automatic and This phone only. */
     private fun pickTarget() {
         if (!events.hasCalendarPermission()) {
-            KeyDialog(this).title("Save events to").choices(
-                listOf("This phone only", "Use phone calendar"),
+            KeyDialog(this).title(t(R.string.l_save_events_to)).choices(
+                listOf(t(R.string.l_this_phone_only), t(R.string.l_use_phone_calendar)),
                 0,
-                listOf("No permission needed", "Requires calendar access"),
+                listOf(t(R.string.l_no_permission_needed), t(R.string.l_requires_calendar_access)),
             ) { index ->
                 if (index == 0) {
                     prefs.saveCalendarId = -2L
@@ -153,8 +154,8 @@ class SettingsActivity : BaseActivity() {
         }
         val calendars = events.writableCalendars()
         val ids = listOf(-1L) + calendars.map { it.id } + listOf(-2L)
-        val names = listOf("Automatic") + calendars.map { it.name } + listOf("This phone only")
-        KeyDialog(this).title("Save events to").choices(names, ids.indexOf(prefs.saveCalendarId).takeIf { it >= 0 } ?: ids.lastIndex) { i ->
+        val names = listOf(t(R.string.l_automatic)) + calendars.map { it.name } + listOf(t(R.string.l_this_phone_only))
+        KeyDialog(this).title(t(R.string.l_save_events_to)).choices(names, ids.indexOf(prefs.saveCalendarId).takeIf { it >= 0 } ?: ids.lastIndex) { i ->
             prefs.saveCalendarId = ids[i]; changed()
         }.show()
     }
@@ -172,9 +173,9 @@ class SettingsActivity : BaseActivity() {
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) return true
         // Escape hatch: 0 in Settings switches the language back to English.
         if (code == KeyEvent.KEYCODE_0) {
-            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0 && prefs.hebrewText != 0) {
-                prefs.hebrewText = 0
-                Toast.makeText(this, "Language: English · שפראך: ענגליש", Toast.LENGTH_SHORT).show()
+            if (event.action == KeyEvent.ACTION_DOWN && !event.isCanceled && event.repeatCount == 0 && prefs.language != AppLanguage.ENGLISH) {
+                prefs.language = AppLanguage.ENGLISH
+                Toast.makeText(this, "Language: English", Toast.LENGTH_SHORT).show()
                 relabel()
             }
             return true
@@ -187,17 +188,13 @@ class SettingsActivity : BaseActivity() {
         if (requestCode != REQ_CAL) return
         val ok = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         if (ok && events.hasCalendarPermission()) pickTarget()
-        else toast(tr("No calendar permission. Events can still be saved on this phone."))
+        else toast(t(R.string.l_no_calendar_permission_events_can_still_be_saved_on_this_phone))
         changed()
     }
 
     companion object {
         private const val REQ_CAL = 12
         private const val KEY_FOCUS = "focus"
-        const val LANGUAGE_LABEL = "Language · שפראך"
-        val LANGUAGE_LEVELS = listOf("English · ענגליש", "English + Hebrew names · מער עברית", "Yiddish · אידיש")
         /** In the order of Prefs.THEME_*. */
-        val THEMES = listOf("Follow system", "Shomer Light", "Shomer Dark")
-        val HEBREW_LEVEL_NOTES = listOf("Shabbos names + date", "+ holiday names", "all text")
     }
 }

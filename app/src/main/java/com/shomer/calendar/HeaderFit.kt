@@ -48,13 +48,14 @@ object HeaderFit {
         startPaint: Paint,
         endPaint: Paint,
         scaledDensity: Float,
+        monthText: (YearMonth, Boolean) -> String = ::gregorian,
     ): FittedHeader {
         var start = when {
-            gregorian != null && gregorianOnStart == true -> gregorian(gregorian, true)
+            gregorian != null && gregorianOnStart == true -> monthText(gregorian, true)
             else -> startText
         }
         var end = when {
-            gregorian != null && gregorianOnStart == false -> gregorian(gregorian, true)
+            gregorian != null && gregorianOnStart == false -> monthText(gregorian, true)
             else -> endText
         }
         var startSp = startSizeSp
@@ -71,8 +72,8 @@ object HeaderFit {
         }
 
         if (!fits() && gregorian != null && gregorianOnStart != null) {
-            if (gregorianOnStart) start = gregorian(gregorian, false)
-            else end = gregorian(gregorian, false)
+            if (gregorianOnStart) start = monthText(gregorian, false)
+            else end = monthText(gregorian, false)
         }
         if (!fits()) {
             var otherSp = if (startIsMain) endSp else startSp
@@ -101,6 +102,7 @@ object HeaderFit {
         gregorian: YearMonth?,
         gregorianOnStart: Boolean?,
         gapPx: Float,
+        monthText: (YearMonth, Boolean) -> String = ::gregorian,
     ) {
         title.ellipsize = null
         right.ellipsize = null
@@ -109,15 +111,15 @@ object HeaderFit {
         val parent = title.parent as? View ?: return
         val avail = (parent.width - parent.paddingLeft - parent.paddingRight).toFloat()
         if (avail <= 0f) {
-            title.text = if (gregorian != null && gregorianOnStart == true) gregorian(gregorian, true) else header.start
-            right.text = if (gregorian != null && gregorianOnStart == false) gregorian(gregorian, true) else header.end
+            title.text = if (gregorian != null && gregorianOnStart == true) monthText(gregorian, true) else header.start
+            right.text = if (gregorian != null && gregorianOnStart == false) monthText(gregorian, true) else header.end
             val alreadyPosted = parent.getTag(R.id.header) is Runnable
             // Before measurement, keep the newest header request, not the first one's text.
             parent.setTag(R.id.header, Runnable {
                 if (parent.width > parent.paddingLeft + parent.paddingRight &&
                     title.parent === parent && right.parent === parent
                 ) {
-                    apply(title, right, header, gregorian, gregorianOnStart, gapPx)
+                    apply(title, right, header, gregorian, gregorianOnStart, gapPx, monthText)
                 }
             })
             if (!alreadyPosted) {
@@ -143,6 +145,7 @@ object HeaderFit {
             startPaint = Paint(title.paint),
             endPaint = Paint(right.paint),
             scaledDensity = title.resources.displayMetrics.scaledDensity,
+            monthText = monthText,
         )
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, fitted.startSizeSp)
         right.setTextSize(TypedValue.COMPLEX_UNIT_SP, fitted.endSizeSp)

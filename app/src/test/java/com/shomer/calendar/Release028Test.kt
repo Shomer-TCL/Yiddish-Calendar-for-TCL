@@ -109,8 +109,8 @@ class Release028Test {
     }
 
     @Test fun versionMatchesCurrentCalendarRelease() {
-        assertEquals(6, BuildConfig.VERSION_CODE)
-        assertEquals("0.1.5", BuildConfig.VERSION_NAME)
+        assertEquals(7, BuildConfig.VERSION_CODE)
+        assertEquals("0.1.6", BuildConfig.VERSION_NAME)
     }
 
     @Test fun holdingLeftMovesWithoutStackedGlides() {
@@ -217,6 +217,7 @@ class Release028Test {
     }
 
     @Test fun nissan2027LabelsDoNotOverlapInEitherMonthMode() {
+        Prefs(ctx).language = AppLanguage.HEBREW
         for (hebrew in listOf(true, false)) {
             for (rtl in listOf(true, false)) {
                 val a = main(LocalDate.of(2027, 4, 22), hebrew = hebrew, rtl = rtl)

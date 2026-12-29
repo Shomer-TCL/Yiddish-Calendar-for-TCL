@@ -25,9 +25,9 @@ class Luach(private val context: Context, private val prefs: Prefs) {
     private val en = HebrewDateFormatter()
     private val he = HebrewDateFormatter().apply { isHebrewFormat = true }
     /** Level 1+: holiday names in Hebrew. */
-    private val names get() = prefs.hebrewText >= 1
+    private val names get() = prefs.language.rtl
     /** Level 2: everything, including weekdays and labels. */
-    private val all get() = prefs.hebrewText >= 2
+    private val lang get() = prefs.language
     /** Formatter for holiday names. Dates, month names, years and parshiyos always use [he]. */
     private val fmt get() = if (names) he else en
 
@@ -37,20 +37,26 @@ class Luach(private val context: Context, private val prefs: Prefs) {
 
     /** Weekday header row, Sunday first. */
     fun weekdayLabels(): List<String> =
-        if (all) listOf("א", "ב", "ג", "ד", "ה", "ו", "שבת")
-        else listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "שבת")
+        when (lang) {
+            AppLanguage.ENGLISH -> listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+            AppLanguage.HEBREW -> listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "שבת")
+            AppLanguage.YIDDISH -> listOf("זון", "מאן", "דינ", "מיט", "דאנ", "פריי", "שבת")
+        }
 
     /** Big number in a day cell, always Hebrew letters: כ״ז (geresh dropped on single letters). */
-    fun cellNumber(date: LocalDate): String = he.formatHebrewNumber(jc(date).jewishDayOfMonth).replace("׳", "").replace("״", "")
+    fun cellNumber(date: LocalDate): String {
+        val day = jc(date).jewishDayOfMonth
+        return if (names) he.formatHebrewNumber(day).replace("׳", "").replace("״", "") else day.toString()
+    }
 
     /** Short text at the bottom of a cell (parsha on Shabbos, Yom Tov, Rosh Chodesh) or null. */
     fun cellMark(date: LocalDate): String? {
         val j = jc(date)
-        if (prefs.showParsha && j.parshah != JewishCalendar.Parshah.NONE) return he.formatParshah(j)
+        if (prefs.showParsha && j.parshah != JewishCalendar.Parshah.NONE) return fmt.formatParshah(j)
         val yt = fmt.formatYomTov(j)
         if (yt.isNotEmpty()) return yt
         // Short cell markers for Jewish terms are always Hebrew letters, in every Hebrew-text level.
-        if (j.isRoshChodesh) return "ר״ח"
+        if (j.isRoshChodesh) return if (names) "ר״ח" else "RC"
         return null
     }
 
@@ -63,6 +69,34 @@ class Luach(private val context: Context, private val prefs: Prefs) {
     fun cellLabel(date: LocalDate): String? = shortLabel(jc(date))
 
     private fun shortLabel(j: JewishCalendar): String? {
+        if (!names) {
+            val label = when (j.yomTovIndex) {
+                JewishCalendar.EREV_PESACH -> "E. Pes"
+                JewishCalendar.PESACH -> "Pes"
+                JewishCalendar.CHOL_HAMOED_PESACH, JewishCalendar.CHOL_HAMOED_SUCCOS -> "Ch.M."
+                JewishCalendar.PESACH_SHENI -> "Pes 2"
+                JewishCalendar.SHAVUOS -> "Shav"
+                JewishCalendar.SEVENTEEN_OF_TAMMUZ, JewishCalendar.FAST_OF_GEDALYAH, JewishCalendar.TENTH_OF_TEVES, JewishCalendar.FAST_OF_ESTHER -> "Fast"
+                JewishCalendar.TISHA_BEAV -> "9 Av"
+                JewishCalendar.TU_BEAV -> "15 Av"
+                JewishCalendar.EREV_ROSH_HASHANA -> "E. RH"
+                JewishCalendar.ROSH_HASHANA -> "RH"
+                JewishCalendar.EREV_YOM_KIPPUR -> "E. YK"
+                JewishCalendar.YOM_KIPPUR -> "YK"
+                JewishCalendar.SUCCOS -> "Suk"
+                JewishCalendar.HOSHANA_RABBA -> "HR"
+                JewishCalendar.SHEMINI_ATZERES -> "Sh A"
+                JewishCalendar.SIMCHAS_TORAH -> "ST"
+                JewishCalendar.CHANUKAH -> "Chan"
+                JewishCalendar.TU_BESHVAT -> "Tu B"
+                JewishCalendar.PURIM -> "Pur"
+                JewishCalendar.SHUSHAN_PURIM -> "Sh P"
+                JewishCalendar.PURIM_KATAN -> "PK"
+                JewishCalendar.LAG_BAOMER -> "Lag"
+                else -> null
+            }
+            return label ?: if (j.isRoshChodesh) "RC" else null
+        }
         val label = when (j.yomTovIndex) {
             JewishCalendar.EREV_PESACH -> "ע״פ"
             JewishCalendar.PESACH -> "פסח"
@@ -113,26 +147,39 @@ class Luach(private val context: Context, private val prefs: Prefs) {
             }
         } else {
             val a = jc(first); val b = jc(last)
-            val am = he.formatMonth(a); val bm = he.formatMonth(b)
+            val am = fmt.formatMonth(a); val bm = fmt.formatMonth(b)
             if (am == bm) "$am ${year(b.jewishYear)}" else "$am–$bm ${year(b.jewishYear)}"
         }
     }
 
     /** Hebrew-date pieces (day, month, year) are always Hebrew letters, in every Hebrew-text level. */
-    fun monthName(date: LocalDate): String { val j = jc(date); return he.formatMonth(j) + " " + year(j.jewishYear) }
+    fun monthName(date: LocalDate): String { val j = jc(date); return fmt.formatMonth(j) + " " + year(j.jewishYear) }
 
-    private fun year(y: Int) = he.formatHebrewNumber(y % 1000)
-    private fun shortMonth(m: YearMonth) = m.month.getDisplayName(TextStyle.SHORT, Locale.US)
-    private fun gregMonth(m: YearMonth, long: Boolean) =
-        m.month.getDisplayName(if (long) TextStyle.FULL else TextStyle.SHORT, Locale.US) + if (long) " " + m.year else ""
+    private fun year(y: Int) = if (names) he.formatHebrewNumber(y % 1000) else y.toString()
+    private val gregMonthsHe = listOf("ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר")
+    private val gregMonthsYi = listOf("יאנואר", "פעברואר", "מערץ", "אפריל", "מאי", "יוני", "יולי", "אויגוסט", "סעפטעמבער", "אקטאבער", "נאוועמבער", "דעצעמבער")
+    private val gregMonthsShortHe = listOf("ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳")
+    private val gregMonthsShortYi = listOf("יאנ׳", "פעב׳", "מערץ", "אפר׳", "מאי", "יוני", "יולי", "אויג׳", "סעפ׳", "אקט׳", "נאוו׳", "דעצ׳")
+    private fun shortMonth(m: YearMonth) = monthText(m, false)
+    private fun monthText(m: YearMonth, long: Boolean) = when (lang) {
+        AppLanguage.ENGLISH -> m.month.getDisplayName(if (long) TextStyle.FULL else TextStyle.SHORT, Locale.US)
+        AppLanguage.HEBREW -> (if (long) gregMonthsHe else gregMonthsShortHe)[m.monthValue - 1]
+        AppLanguage.YIDDISH -> (if (long) gregMonthsYi else gregMonthsShortYi)[m.monthValue - 1]
+    }
+
+    private fun gregMonth(m: YearMonth, long: Boolean) = monthText(m, long) + if (long) " " + m.year else ""
+    fun gregHeader(m: YearMonth, long: Boolean) = monthText(m, long) + " " + m.year
 
     // ---- Status line / day detail ----
 
     fun weekdayName(date: LocalDate): String {
         val i = date.dayOfWeek.value % 7 // Sunday = 0
         // Plain English below Everything; Hebrew day names in Everything. "Shabbos" kept for Saturday.
-        return if (all) listOf("יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת קודש")[i]
-        else listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "שבת")[i]
+        return when (lang) {
+            AppLanguage.ENGLISH -> listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbos")[i]
+            AppLanguage.HEBREW -> listOf("יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת")[i]
+            AppLanguage.YIDDISH -> listOf("זונטאג", "מאנטאג", "דינסטאג", "מיטוואך", "דאנערשטאג", "פרייטאג", "שבת")[i]
+        }
     }
 
     /** Main line: שבת פרשת, a holiday, ר״ח, ערב שבת, or the weekday. Items joined in reading order. */
@@ -143,16 +190,16 @@ class Luach(private val context: Context, private val prefs: Prefs) {
         val j = jc(date)
         val parts = mutableListOf<String>()
         if (j.parshah != JewishCalendar.Parshah.NONE && prefs.showParsha) {
-            parts += "שבת פרשת " + he.formatParshah(j)
+            parts += (if (names) "שבת פרשת " else "Shabbos Parshas ") + fmt.formatParshah(j)
         }
         val yt = fmt.formatYomTov(j)
         if (yt.isNotEmpty()) parts += yt
         // The month name is a Hebrew-date piece, so it is Hebrew even in Less: "Rosh Chodesh חשון".
-        if (j.isRoshChodesh) parts += "ר״ח " + he.formatRoshChodesh(j).removePrefix("ראש חודש").trim()
-        val special = if (j.specialShabbos != JewishCalendar.Parshah.NONE) he.formatSpecialParshah(j) else ""
+        if (j.isRoshChodesh) parts += if (names) "ר״ח " + he.formatRoshChodesh(j).removePrefix("ראש חודש").trim() else en.formatRoshChodesh(j)
+        val special = if (j.specialShabbos != JewishCalendar.Parshah.NONE) fmt.formatSpecialParshah(j) else ""
         if (special.isNotEmpty()) parts += special
         if (parts.isEmpty()) {
-            parts += if (j.dayOfWeek == 6 && !j.isErevYomTov) "ערב שבת" else weekdayName(date)
+            parts += if (j.dayOfWeek == 6 && !j.isErevYomTov) { if (names) "ערב שבת" else "Erev Shabbos" } else weekdayName(date)
         }
         return parts.distinct()
     }
@@ -165,7 +212,7 @@ class Luach(private val context: Context, private val prefs: Prefs) {
      * reads right-to-left from the right edge); English first in left-to-right mode.
      */
     fun mixed(hebrew: String, english: String): String =
-        if (prefs.rtlGrid || all) join(listOf(hebrew, english)) else join(listOf(english, hebrew))
+        if (lang.rtl) join(listOf(hebrew, english)) else join(listOf(english, hebrew))
 
     /**
      * Joins items (Hebrew, English or mixed) into one line. The line follows its FIRST item's language
@@ -190,17 +237,46 @@ class Luach(private val context: Context, private val prefs: Prefs) {
     }
 
 
-    /** Always Hebrew letters: "כ׳ חשון תשפ״ז". */
-    fun fullHebrewDate(date: LocalDate): String = he.format(jc(date)).replace(",", "")
-    fun gregShort(date: LocalDate): String = date.format(DateTimeFormatter.ofPattern("EEE MMM d", Locale.US))
-    fun gregLong(date: LocalDate): String = date.format(DateTimeFormatter.ofPattern("EEE MMM d, yyyy", Locale.US))
+    /** Calendar facts use one language; only the underlying date determines which facts apply. */
+    fun fullHebrewDate(date: LocalDate): String {
+        val j = jc(date)
+        val day = if (names) he.formatHebrewNumber(j.jewishDayOfMonth) else j.jewishDayOfMonth.toString()
+        return "$day ${fmt.formatMonth(j)} ${year(j.jewishYear)}"
+    }
+    fun gregMonthDay(date: LocalDate): String {
+        val m = shortMonth(YearMonth.from(date))
+        return if (names) "${date.dayOfMonth} $m" else "$m ${date.dayOfMonth}"
+    }
+    fun gregShort(date: LocalDate): String {
+        val weekday = if (lang == AppLanguage.ENGLISH) date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
+            else weekdayLabels()[date.dayOfWeek.value % 7]
+        return "$weekday ${gregMonthDay(date)}"
+    }
+    fun gregLong(date: LocalDate): String = gregShort(date) + if (names) " ${date.year}" else ", ${date.year}"
 
-    /** Extra facts for the day screen (omer, daf yomi). */
+    private val learning by lazy { LearningSchedules(context) }
+    private val ashkenazi = mapOf(
+        "Berachot" to "Berachos", "Shabbat" to "Shabbos", "Yevamot" to "Yevamos",
+        "Ketubot" to "Kesubos", "Makkot" to "Makkos", "Shevuot" to "Shevuos",
+        "Menachot" to "Menachos", "Bechorot" to "Bechoros", "Keritot" to "Kerisos",
+        "Midot" to "Middos", "Taanit" to "Taanis", "Tamid" to "Tamid"
+    )
+    private fun learningName(r: LearningReading): String = if (names) {
+        val side = when (r.side) { 'a' -> " ע״א"; 'b' -> " ע״ב"; else -> "" }
+        "${r.hebrew} ${he.formatHebrewNumber(r.page)}$side"
+    } else {
+        "${ashkenazi[r.tractate] ?: r.tractate} ${r.page}${r.side ?: ""}"
+    }
     fun dayFacts(date: LocalDate): List<Pair<String, String>> {
         val j = jc(date)
         val out = mutableListOf<Pair<String, String>>()
-        if (j.dayOfOmer > 0) out += (if (all) "ספירה" else "Omer") to fmt.formatOmer(j)
-        runCatching { j.dafYomiBavli?.let { out += (if (all) "דף יומי" else "Daf Yomi") to fmt.formatDafYomiBavli(it) } }
+        if (j.dayOfOmer > 0) out += prefs.text(R.string.l_omer) to fmt.formatOmer(j)
+        if (prefs.showDaf) {
+            val daf = learning.daf(date)?.let(::learningName)
+                ?: runCatching { j.dafYomiBavli?.let { fmt.formatDafYomiBavli(it) } }.getOrNull()
+            if (daf != null) out += prefs.text(R.string.l_daf_yomi) to daf
+        }
+        if (prefs.showAmud) learning.amud(date)?.let { out += prefs.text(R.string.l_amud_yomi_dirshu) to learningName(it) }
         return out
     }
 

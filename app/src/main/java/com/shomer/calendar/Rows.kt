@@ -38,7 +38,7 @@ class PickRow(
 
     init {
         titleView = AppCompatTextView(act).apply {
-            text = act.tr(title)
+            text = title
             textSize = 10f
             setTypeface(typeface, Typeface.BOLD)
             isAllCaps = true
@@ -48,7 +48,7 @@ class PickRow(
         valueView = AppCompatTextView(act).apply {
             textSize = 16f
             setTypeface(typeface, Typeface.BOLD)
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             applyBidi()
         }
@@ -60,7 +60,7 @@ class PickRow(
         paint()
     }
 
-    fun refresh() { valueView.text = act.tr(value()) }
+    fun refresh() { valueView.text = value() }
 
     private fun paint() {
         val p = act.palette
@@ -96,7 +96,7 @@ class SettingRow(
     var onFocus: ((Boolean) -> Unit)? = null
     private val titleView: TextView
     private val subView: TextView
-    private val note = act.tr(note)
+    private val note = note
     private val switchView: View
     private var rowRtl = UiDir.rtl
     val view: LinearLayout = LinearLayout(act).apply {
@@ -116,10 +116,10 @@ class SettingRow(
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         titleView = AppCompatTextView(act).apply {
-            text = act.tr(title)
+            text = title
             textSize = 14f
             setTypeface(typeface, Typeface.BOLD)
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
             applyBidi()
@@ -174,7 +174,7 @@ class SettingRow(
         if (view.isFocused) view.setFocusedText(p)
         val sub = when (kind) {
             Kind.TOGGLE -> note
-            Kind.CHOICE -> act.tr(value())
+            Kind.CHOICE -> value()
             Kind.ACTION -> note
         }
         subView.text = sub
@@ -221,7 +221,7 @@ fun sectionHeader(act: BaseActivity, text: String, first: Boolean = false): View
     AppCompatTextView(act).apply {
         isFocusable = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        this.text = act.tr(text)
+        this.text = text
         textSize = 11f
         setTextColor(act.palette.sub)
         setTypeface(typeface, Typeface.BOLD)

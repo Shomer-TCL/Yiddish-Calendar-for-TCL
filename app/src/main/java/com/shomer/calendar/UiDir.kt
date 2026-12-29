@@ -3,9 +3,9 @@ package com.shomer.calendar
 import android.view.View
 import android.widget.TextView
 
-/** Layout and bidi helpers. The Direction setting (prefs.rtlGrid) applies to the whole UI. */
+/** Layout and bidi helpers. App language sets interface direction; the calendar grid has its own setting. */
 object UiDir {
-    /** Copied from prefs.rtlGrid by BaseActivity.onCreate/onResume, so plain helpers can read it. */
+    /** Copied from prefs.language.rtl by BaseActivity.onCreate/onResume, so plain helpers can read it. */
     @JvmStatic var rtl: Boolean = true
 }
 

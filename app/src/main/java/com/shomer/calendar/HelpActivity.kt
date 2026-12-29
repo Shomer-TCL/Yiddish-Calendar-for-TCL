@@ -11,56 +11,44 @@ import com.shomer.calendar.dpad.Dpad
 
 /**
  * Menu → Help: short, plain help for keys, soft keys, touch and the New event screen.
- * English always; in Yiddish mode the Yiddish text comes first, then the English. D-pad up/down scrolls.
+ * Exactly one help block in the selected language. D-pad up/down scrolls.
  */
 class HelpActivity : BaseActivity() {
     private lateinit var scroll: ScrollView
 
-    /** (key, English, Yiddish) */
-    private val keys = listOf(
-        Triple("OK", "Open the selected day", "עפן דעם טאג"),
-        Triple("D-pad", "Move to another day", "גיי צו אן אנדער טאג"),
-        Triple("Menu", "Left soft key: the menu", "לינקער קנעפל: תפריט"),
-        Triple("Add", "Right soft key: new event", "רעכטער קנעפל: נייע געשעעניש"),
-        Triple("4  6", "Change month", "טוישן חודש"),
-        Triple("1  3", "Change year", "טוישן יאר"),
-        Triple("0", "Today", "היינט"),
-        Triple("*", "Go to date", "גיי צו א דאטום"),
-        Triple("#", "Hebrew / Gregorian months", "עברי / ענגליש חדשים"),
-        Triple("Back", "Leave the screen", "ארויס פון בלאט"),
+    private fun keys() = listOf(
+        "OK" to t(R.string.l_open_the_selected_day),
+        "D-pad" to t(R.string.l_move_to_another_day),
+        t(R.string.sk_menu) to t(R.string.l_left_soft_key_the_menu),
+        t(R.string.sk_add) to t(R.string.l_right_soft_key_new_event),
+        "4  6" to t(R.string.l_change_month),
+        "1  3" to t(R.string.l_change_year),
+        "0" to t(R.string.l_today),
+        "*" to t(R.string.l_go_to_date),
+        "#" to t(R.string.l_hebrew_gregorian_months),
+        t(R.string.sk_back) to t(R.string.l_leave_the_screen)
     )
-
-    /** (heading, English, Yiddish) */
-    private val notes = listOf(
-        Triple("Touch · אנרירן",
-            "Tap a day to select it, tap it again to open it. Swipe sideways to change month. Tap the words at the bottom to use them like the soft keys.",
-            "טאפ א טאג צו קלייבן, נאכאמאל צו עפענען. שיב אויף די זייט צו טוישן דעם חודש. טאפ די ווערטער אונטן ווי די קנעפלעך."),
-        Triple("New event · נייע געשעעניש",
-            "Press OK (or tap) on a row to choose. Use Days for an event of several days. The left soft key saves.",
-            "דריק OK (אדער טאפ) אויף א שורה צו קלייבן. \"טעג\" פאר א געשעעניש פון עטליכע טעג. דער לינקער קנעפל שפייכלט."),
-        Triple("Language · שפראך",
-            "Settings, top row. In Settings, press 0 for English.",
-            "הגדרות, אויבערשטע שורה. אין הגדרות, דריק 0 פאר ענגליש."),
-        Triple("Zmanim · זמנים",
-            "Open a day, then OK on Zmanim. Left/Right: other day, 0: today, OK on a time: its opinion. Place and opinions: Settings → Zmanim.",
-            "עפן א טאג, דערנאך OK אויף זמנים. רעכטס/לינקס: אנדער טאג, 0: היינט, OK אויף א צייט: וועמענס שיטה. ארט און שיטות: הגדרות ← זמנים."),
+    private fun notes() = listOf(
+        t(R.string.l_touch) to t(R.string.l_tap_a_day_to_select_it_tap_again_to_open_swipe_up_or_down_to_change_155),
+        t(R.string.new_event) to t(R.string.l_press_ok_or_tap_on_a_row_to_choose_use_days_for_an_event_of_several_156),
+        t(R.string.l_language) to t(R.string.l_settings_top_row_in_settings_press_0_for_english),
+        t(R.string.l_zmanim) to t(R.string.l_open_a_day_then_ok_on_zmanim_left_right_another_day_0_today_ok_on_a_158)
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_day)
-        setHeader(if (prefs.hebrewText >= 2) "הילף · Help" else "Help")
-        setSoftKeys("", "", getString(R.string.sk_back))
+        setHeader(t(R.string.l_help))
+        setSoftKeys("", "", t(R.string.sk_back))
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = true
         val content = findViewById<LinearLayout>(R.id.content)
         content.setPadding(0, dp(8f), 0, dp(8f))
-        if (prefs.hebrewText >= 2) content.addView(block(yiddish = true))
-        content.addView(block(yiddish = false))
+        content.addView(block())
         scroll.requestFocus()
     }
 
-    private fun block(yiddish: Boolean): LinearLayout {
+    private fun block(): LinearLayout {
         val p = palette
         val card = sectionCard(this).also { it.setPadding(dp(12f), dp(8f), dp(12f), dp(10f)) }
         (card.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = dp(8f)
@@ -72,17 +60,17 @@ class HelpActivity : BaseActivity() {
             setPadding(0, dp(3f), 0, dp(3f))
             applyBidi()
         }
-        card.addView(text(if (yiddish) "קנעפלעך" else "Keys", p.sub, 11f, bold = true))
-        for ((key, en, yi) in keys) {
+        card.addView(text(t(R.string.l_keys), p.sub, 11f, bold = true))
+        for ((key, description) in keys()) {
             card.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutDirection = if (yiddish || prefs.rtlGrid) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+                layoutDirection = if (prefs.language.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
                 setPadding(0, dp(1f), 0, dp(1f))
-                addView(text(if (yiddish) yi else en).apply {
+                addView(text(description).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
                 addView(AppCompatTextView(this@HelpActivity).apply {
-                    text = if (yiddish) Ui.tr(2, key) else key
+                    text = key
                     textSize = 13f; setTextColor(p.text); setTypeface(typeface, Typeface.BOLD); maxLines = 1
                     textDirection = View.TEXT_DIRECTION_LTR // "4  6" stays in key order
                     gravity = android.view.Gravity.CENTER
@@ -90,9 +78,9 @@ class HelpActivity : BaseActivity() {
                 })
             })
         }
-        for ((head, en, yi) in notes) {
+        for ((head, description) in notes()) {
             card.addView(text(head, p.sub, 11f, bold = true).apply { setPadding(0, dp(8f), 0, dp(2f)) })
-            card.addView(text(if (yiddish) yi else en))
+            card.addView(text(description))
         }
         return card
     }

@@ -78,7 +78,7 @@ class TouchAnimTest {
     @Test fun settingsRowRippleDoesNotReplaceFocusHighlight() {
         val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
         val row = views(s.window.decorView).first {
-            it.isFocusable && it is ViewGroup && texts(it).contains(Ui.tr(0, "Right-to-left"))
+            it.isFocusable && it is ViewGroup && texts(it).contains(Prefs(ctx).text(R.string.l_right_to_left))
         }
         assertTrue(row.background is RippleDrawable)
         row.requestFocus(); idle()

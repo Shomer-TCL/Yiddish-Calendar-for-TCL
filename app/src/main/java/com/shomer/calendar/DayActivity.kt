@@ -43,7 +43,7 @@ class DayActivity : BaseActivity() {
         scroll = findViewById(R.id.scroll)
         scroll.isFocusable = false
         content.setPadding(0, dp(4f), 0, dp(8f))
-        setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
+        setSoftKeys(t(R.string.sk_menu), t(R.string.sk_open), t(R.string.sk_back))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -60,11 +60,11 @@ class DayActivity : BaseActivity() {
         val wanted = if (restoreFocus) eventRows.firstOrNull { it.isFocused }?.tag else null
         content.removeAllViews()
         val p = palette
-        setSoftKeys(getString(R.string.sk_menu), "", getString(R.string.sk_back))
+        setSoftKeys(t(R.string.sk_menu), "", t(R.string.sk_back))
         // Top bar: Hebrew date on the reading side, Gregorian date on the other side (no repeated weekday;
         // the weekday/Shabbos is the first line of the card below).
         val hebShort = luach.fullHebrewDate(date).substringBeforeLast(' ')
-        setHeader(hebShort, luach.gregShort(date).substringAfter(' '))
+        setHeader(hebShort, luach.gregMonthDay(date))
         findViewById<TextView>(R.id.headerRight).textSize = 14f
 
         // One line: full Hebrew date with year, and the Gregorian year/weekday on the far side.
@@ -91,7 +91,7 @@ class DayActivity : BaseActivity() {
 
         for ((k, v) in luach.dayFacts(date)) content.addView(factRow(k, v))
 
-        content.addView(label(tr(getString(R.string.events))))
+        content.addView(label(t(R.string.events)))
         eventRows.clear()
         eventIndex = 0
         val read = runCatching { events.readDay(date) }.getOrElse { EventRepository.DayRead(emptyList(), true) }
@@ -100,7 +100,7 @@ class DayActivity : BaseActivity() {
         if (prefs.zmShow) zmanimRow()?.let { it.tag = "zmanim"; eventRows += it; content.addView(it) }
         if (read.sourceUnavailable || list.isEmpty()) {
             content.addView(AppCompatTextView(this).apply {
-                text = tr(if (read.sourceUnavailable) "Some events could not be loaded." else "No events."); textSize = 13f; setTextColor(p.sub)
+                text = if (read.sourceUnavailable) t(R.string.l_some_events_could_not_be_loaded) else t(R.string.l_no_events); textSize = 13f; setTextColor(p.sub)
                 setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
                 isFocusable = false
                 applyBidi()
@@ -118,7 +118,7 @@ class DayActivity : BaseActivity() {
             scroll.isFocusable = true
             scroll.requestFocus()
         } else {
-            setSoftKeys(getString(R.string.sk_menu), getString(R.string.sk_open), getString(R.string.sk_back))
+            setSoftKeys(t(R.string.sk_menu), t(R.string.sk_open), t(R.string.sk_back))
             scroll.isFocusable = false
             val target = wanted?.let { key -> eventRows.firstOrNull { it.tag == key } }
             (target ?: eventRows.first()).requestFocus()
@@ -128,13 +128,13 @@ class DayActivity : BaseActivity() {
     /** Event-style row: "Zmanim" / "זמנים" with sunrise and sunset (and candle lighting / havdalah on those days) under it. */
     private fun zmanimRow(): View? {
         val items = runCatching { Zmanim.forDay(prefs, date, all = true) }.getOrNull() ?: return null
-        val he = Zmanim.hebrewNames(prefs) || prefs.hebrewText >= 2
-        fun t(id: String) = items.firstOrNull { it.def.id == id }?.let { Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+
+        fun timeFor(id: String) = items.firstOrNull { it.def.id == id }?.let { Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
         val parts = mutableListOf<Pair<String, String>>() // name, time
-        t("sunrise")?.let { parts += (if (he) "נץ" else "Sunrise") to it }
-        t("sunset")?.let { parts += (if (he) "שקיעה" else "Sunset") to it }
-        items.firstOrNull { it.def.id == "candles" }?.let { parts += (if (he) "נרות" else "Candles") to Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
-        items.firstOrNull { it.def.id == "havdalah" }?.let { parts += (if (he) "מוצאי" else "Ends") to Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        timeFor("sunrise")?.let { parts += t(R.string.l_sunrise) to it }
+        timeFor("sunset")?.let { parts += t(R.string.l_sunset) to it }
+        items.firstOrNull { it.def.id == "candles" }?.let { parts += t(R.string.l_candles) to Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
+        items.firstOrNull { it.def.id == "havdalah" }?.let { parts += t(R.string.l_ends) to Zmanim.format(prefs, it.time, it.def.late, seconds = false) }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = true
@@ -145,7 +145,7 @@ class DayActivity : BaseActivity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .also { it.setMargins(dp(10f), dp(3f), dp(10f), 0) }
             addView(AppCompatTextView(this@DayActivity).apply {
-                text = if (he) "זמנים" else "Zmanim"; textSize = 15f; setTypeface(typeface, Typeface.BOLD)
+                text = t(R.string.l_zmanim); textSize = 15f; setTypeface(typeface, Typeface.BOLD)
                 setTextColor(palette.text); applyBidi()
             })
             addView(AppCompatTextView(this@DayActivity).apply {
@@ -191,13 +191,13 @@ class DayActivity : BaseActivity() {
 
     private fun dayOfText(e: Ev): String? = spanOf(e)?.let { (first, _, n) ->
         val k = (date.toEpochDay() - first.toEpochDay()).toInt() + 1
-        if (prefs.hebrewText >= 2) "טאג $k/$n" else "Day $k of $n"
+        t(R.string.l_day_1_d_of_2_d, k, n)
     }
 
     private fun timeText(e: Ev): String {
         dayOfText(e)?.let { return it }
-        if (e.allDay) return tr("All day")
-        return DateTimeFormatter.ofPattern("h:mm a", Locale.US).format(Instant.ofEpochMilli(e.startMillis).atZone(ZoneId.systemDefault()))
+        if (e.allDay) return t(R.string.l_all_day)
+        return DateTimeFormatter.ofPattern("h:mm a", prefs.language.locale).format(Instant.ofEpochMilli(e.startMillis).atZone(ZoneId.systemDefault()))
     }
 
     private fun eventRow(e: Ev): View {
@@ -240,19 +240,19 @@ class DayActivity : BaseActivity() {
     private fun showEvent(e: Ev) {
         val d = KeyDialog(this).title(timeText(e)).line(e.title)
         spanOf(e)?.let { (first, last, _) -> d.line(luach.gregShort(first) + " – " + luach.gregShort(last)) }
-        if (e.location.isNotEmpty()) d.line("Where", e.location)
+        if (e.location.isNotEmpty()) d.line(t(R.string.l_where), e.location)
         if (e.notes.isNotEmpty()) d.line(e.notes.take(200))
-        d.line(if (e.local) "Saved on this phone only" else "In the phone calendar")
-        if (e.deletable) d.left(getString(R.string.sk_delete)) { confirmDelete(e) }
+        d.line(if (e.local) t(R.string.l_saved_on_this_phone_only) else t(R.string.l_in_the_phone_calendar))
+        if (e.deletable) d.left(t(R.string.sk_delete)) { confirmDelete(e) }
         d.show()
     }
 
     private fun deleteMessage(result: EventRepository.DeleteResult) = when (result) {
-        EventRepository.DeleteResult.DELETED -> "Deleted"
-        EventRepository.DeleteResult.NO_PERMISSION -> "Allow phone calendar access to delete this event."
-        EventRepository.DeleteResult.READ_ONLY -> "This event cannot be deleted from a read-only calendar."
-        EventRepository.DeleteResult.CHANGED -> "Event changed or is no longer available."
-        else -> "Could not delete"
+        EventRepository.DeleteResult.DELETED -> t(R.string.l_deleted)
+        EventRepository.DeleteResult.NO_PERMISSION -> t(R.string.l_allow_phone_calendar_access_to_delete_this_event)
+        EventRepository.DeleteResult.READ_ONLY -> t(R.string.l_this_event_cannot_be_deleted_from_a_read_only_calendar)
+        EventRepository.DeleteResult.CHANGED -> t(R.string.l_event_changed_or_is_no_longer_available)
+        else -> t(R.string.l_could_not_delete)
     }
 
     private fun confirmDelete(e: Ev) {
@@ -261,17 +261,17 @@ class DayActivity : BaseActivity() {
             toast(deleteMessage(result))
             return
         }
-        val dialog = KeyDialog(this).title("Delete?").line(e.title).line(timeText(e))
+        val dialog = KeyDialog(this).title(t(R.string.l_delete)).line(e.title).line(timeText(e))
         val dates = spanOf(e)?.let { (first, last, _) -> luach.gregShort(first) + " – " + luach.gregShort(last) }
         dialog.line(dates ?: luach.gregShort(date))
         if (ticket.calendarLabel.isNotEmpty()) dialog.line(ticket.calendarLabel)
-        if (e.location.isNotEmpty()) dialog.line("Where", e.location)
+        if (e.location.isNotEmpty()) dialog.line(t(R.string.l_where), e.location)
         when {
-            ticket.exception -> dialog.line("This removes the changed occurrence. The original occurrence may reappear.")
-            ticket.series -> dialog.line("This deletes the whole series.")
-            e.local -> dialog.line("For repeating events, this deletes the whole series.")
+            ticket.exception -> dialog.line(t(R.string.l_this_removes_the_changed_occurrence_the_original_occurrence_may_reappear))
+            ticket.series -> dialog.line(t(R.string.l_this_deletes_the_whole_series))
+            e.local -> dialog.line(t(R.string.l_for_repeating_events_this_deletes_the_whole_series))
         }
-        dialog.center(getString(R.string.sk_delete)) {
+        dialog.center(t(R.string.sk_delete)) {
             toast(deleteMessage(events.commitDelete(ticket)))
             render()
         }.show()
@@ -279,8 +279,8 @@ class DayActivity : BaseActivity() {
 
     override fun onLeftSoft() {
         KeyDialog(this)
-            .item("Add event") { addEvent() }
-            .item("Zmanim") { openZmanim() }
+            .item(t(R.string.l_add_event)) { addEvent() }
+            .item(t(R.string.l_zmanim)) { openZmanim() }
             .item(settingsLabel()) { startActivity(Intent(this, SettingsActivity::class.java)) }
             .show()
     }
@@ -345,7 +345,7 @@ class DayActivity : BaseActivity() {
 
     /** One line, e.g. "Daf Yomi: Temurah 34"; aligned by its own language like all text. */
     private fun factRow(label: String, value: String) = AppCompatTextView(this).apply {
-        text = "$label: $value"; textSize = 13f; setTextColor(palette.text)
+        text = "$label: \u2068$value\u2069"; textSize = 13f; setTextColor(palette.text)
         isFocusable = false
         setPadding(dp(14f), dp(4f), dp(14f), dp(3f))
         applyBidi()

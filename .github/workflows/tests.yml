@@ -49,6 +49,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          python3 scripts/check-localization.py
           python3 .github/scripts/test-qa-guard.py
           bash .github/scripts/test-retry-maven-429.sh
       - id: plan

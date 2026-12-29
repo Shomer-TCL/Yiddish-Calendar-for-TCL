@@ -3,7 +3,7 @@
 import argparse, hashlib, json, os, pathlib, re, shutil, subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CALENDAR = (ROOT / ".github/scripts/calendar-e2e.py").exists()
-GROUPS = ("events", "provider-layout", "routes-basic", "routes-mixed") if CALENDAR else ("full-keypad-flow",)
+GROUPS = ("events", "provider-layout", "routes-basic", "routes-mixed", "languages") if CALENDAR else ("full-keypad-flow",)
 WORKFLOW = ".github/workflows/tests.yml"
 BUILD = "Build and package tested debug APK"
 PLAN = "Plan native checks"

@@ -65,12 +65,12 @@ class Release026Test {
 
     private fun rtlRow(a: SettingsActivity) =
         views(a.window.decorView).first {
-            it.isFocusable && it is android.view.ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Right-to-left"))
+            it.isFocusable && it is android.view.ViewGroup && texts(it).contains(Prefs(ctx).text(R.string.l_right_to_left))
         } as android.view.ViewGroup
 
     private fun monthsRow(a: SettingsActivity) =
         views(a.window.decorView).first {
-            it.isFocusable && it is android.view.ViewGroup && texts(it).contains(Ui.tr(Prefs(ctx).hebrewText, "Hebrew months"))
+            it.isFocusable && it is android.view.ViewGroup && texts(it).contains(Prefs(ctx).text(R.string.l_hebrew_months))
         } as android.view.ViewGroup
 
     // ---- version ----
@@ -80,92 +80,65 @@ class Release026Test {
     }
 
     // ---- 1. RTL follows Hebrew months, then the RTL row is a manual override ----
-    @Test fun applyHebrewMonthsTurnsRtlOnAndOff() {
+    @Test fun monthsAndDirectionStayIndependent() {
         val p = Prefs(ctx)
-        assertTrue(p.hebrewMonths)
-        assertTrue(p.rtlGrid)
-        p.applyHebrewMonths(false)
-        assertFalse(p.hebrewMonths)
-        assertFalse("Gregorian months turn right-to-left off", p.rtlGrid)
-        p.applyHebrewMonths(true)
-        assertTrue(p.hebrewMonths)
-        assertTrue("Hebrew months turn right-to-left on", p.rtlGrid)
+        for (rtl in listOf(true, false)) {
+            p.rtlGrid = rtl
+            for (months in listOf(true, false)) {
+                p.applyHebrewMonths(months)
+                assertEquals(months, p.hebrewMonths)
+                assertEquals(rtl, p.rtlGrid)
+                for (language in AppLanguage.entries) {
+                    p.language = language
+                    assertEquals(months, p.hebrewMonths)
+                    assertEquals(rtl, p.rtlGrid)
+                }
+            }
+        }
     }
 
-    @Test fun rtlCanBeOverriddenAfterMonthsChange() {
+    @Test fun settingsMonthsAndRtlToggleIndependently() {
         val p = Prefs(ctx)
-        p.applyHebrewMonths(false)
-        assertFalse(p.rtlGrid)
-        p.rtlGrid = true
-        assertFalse("override does not change the months setting", p.hebrewMonths)
-        assertTrue("Right-to-left can be turned back on by itself", p.rtlGrid)
-        p.applyHebrewMonths(true)
-        assertTrue(p.hebrewMonths)
-        assertTrue("switching months again follows the new months choice", p.rtlGrid)
-        p.rtlGrid = false
-        assertTrue(p.hebrewMonths)
-        assertFalse(p.rtlGrid)
-        p.applyHebrewMonths(false)
-        assertFalse(p.hebrewMonths)
-        assertFalse(p.rtlGrid)
-    }
-
-    @Test fun settingsHebrewMonthsToggleAlsoFlipsRtlAndOverrideStillWorks() {
-        assertTrue(Prefs(ctx).rtlGrid)
         val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
         monthsRow(s).requestFocus()
         press(s::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
-        assertFalse(Prefs(ctx).hebrewMonths)
-        assertFalse("Settings toggle turns right-to-left off too", Prefs(ctx).rtlGrid)
-
+        assertFalse(p.hebrewMonths)
+        assertTrue(p.rtlGrid)
         val s2 = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        val rtlOff = rtlRow(s2).createAccessibilityNodeInfo()
-        assertTrue(rtlOff.isCheckable)
-        assertFalse(rtlOff.isChecked)
-        assertEquals(View.LAYOUT_DIRECTION_LTR, s2.window.decorView.layoutDirection)
+        assertTrue(rtlRow(s2).createAccessibilityNodeInfo().isChecked)
+        assertFalse(monthsRow(s2).createAccessibilityNodeInfo().isChecked)
         rtlRow(s2).requestFocus()
         press(s2::dispatchKeyEvent, KeyEvent.KEYCODE_DPAD_CENTER)
-        assertFalse("months stay Gregorian", Prefs(ctx).hebrewMonths)
-        assertTrue("Right-to-left is a manual override afterwards", Prefs(ctx).rtlGrid)
-
+        assertFalse(p.hebrewMonths)
+        assertFalse(p.rtlGrid)
+        p.language = AppLanguage.HEBREW
         val s3 = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        val rtlOn = rtlRow(s3).createAccessibilityNodeInfo()
-        assertTrue(rtlOn.isCheckable)
-        assertTrue(rtlOn.isChecked)
-        val monthsOff = monthsRow(s3).createAccessibilityNodeInfo()
-        assertTrue(monthsOff.isCheckable)
-        assertFalse(monthsOff.isChecked)
         assertEquals(View.LAYOUT_DIRECTION_RTL, s3.window.decorView.layoutDirection)
+        assertFalse(rtlRow(s3).createAccessibilityNodeInfo().isChecked)
+        assertFalse(monthsRow(s3).createAccessibilityNodeInfo().isChecked)
     }
 
-    @Test fun poundKeyAlsoFlipsRtlAndOverrideStillWorks() {
+    @Test fun poundKeyKeepsGridDirectionAndManualOverrideStillWorks() {
+        val p = Prefs(ctx)
         val a = main()
-        assertEquals(View.LAYOUT_DIRECTION_RTL, a.window.decorView.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, a.window.decorView.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, a.findViewById<View>(R.id.calendar).layoutDirection)
         press(a::dispatchKeyEvent, KeyEvent.KEYCODE_POUND)
-        assertFalse(Prefs(ctx).hebrewMonths)
-        assertFalse(Prefs(ctx).rtlGrid)
-        assertEquals("grid follows at once", View.LAYOUT_DIRECTION_LTR, a.window.decorView.layoutDirection)
-        assertEquals(View.LAYOUT_DIRECTION_LTR, a.findViewById<View>(R.id.calendar).layoutDirection)
-        assertEquals(View.LAYOUT_DIRECTION_LTR, a.findViewById<View>(R.id.weekdays).layoutDirection)
-
+        assertFalse(p.hebrewMonths)
+        assertTrue(p.rtlGrid)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, a.findViewById<View>(R.id.calendar).layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, a.findViewById<View>(R.id.weekdays).layoutDirection)
         press(a::dispatchKeyEvent, KeyEvent.KEYCODE_POUND)
-        assertTrue(Prefs(ctx).hebrewMonths)
-        assertTrue(Prefs(ctx).rtlGrid)
-        assertEquals(View.LAYOUT_DIRECTION_RTL, a.window.decorView.layoutDirection)
-
-        // Manual override: flip only Right-to-left in Settings, then come back
+        assertTrue(p.hebrewMonths)
         val paused = Robolectric.buildActivity(MainActivity::class.java,
             Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TEST_DATE, LocalDate.of(2027, 1, 21).toEpochDay())).setup()
         paused.pause()
         val s = Robolectric.buildActivity(SettingsActivity::class.java).setup().get(); idle()
-        assertTrue(Prefs(ctx).hebrewMonths)
         rtlRow(s).performClick(); idle()
-        assertTrue(Prefs(ctx).hebrewMonths)
-        assertFalse(Prefs(ctx).rtlGrid)
+        assertTrue(p.hebrewMonths)
+        assertFalse(p.rtlGrid)
         paused.resume(); idle()
-        assertTrue("months stay Hebrew after a RTL-only change", Prefs(ctx).hebrewMonths)
-        assertFalse(Prefs(ctx).rtlGrid)
-        assertEquals(View.LAYOUT_DIRECTION_LTR, paused.get().window.decorView.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, paused.get().findViewById<View>(R.id.calendar).layoutDirection)
     }
 
     // ---- 2. Vertical month paging ----
